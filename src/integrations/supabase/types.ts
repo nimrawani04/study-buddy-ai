@@ -14,7 +14,77 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      study_outputs: {
+        Row: {
+          content: Json
+          created_at: string
+          id: string
+          kind: string
+          set_id: string
+          user_id: string
+        }
+        Insert: {
+          content?: Json
+          created_at?: string
+          id?: string
+          kind: string
+          set_id: string
+          user_id: string
+        }
+        Update: {
+          content?: Json
+          created_at?: string
+          id?: string
+          kind?: string
+          set_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_outputs_set_id_fkey"
+            columns: ["set_id"]
+            isOneToOne: false
+            referencedRelation: "study_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      study_sets: {
+        Row: {
+          created_at: string
+          id: string
+          instructions: string | null
+          level: string
+          outputs: string[]
+          status: string
+          subject: string
+          topics: string[]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          instructions?: string | null
+          level?: string
+          outputs?: string[]
+          status?: string
+          subject: string
+          topics?: string[]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          instructions?: string | null
+          level?: string
+          outputs?: string[]
+          status?: string
+          subject?: string
+          topics?: string[]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
