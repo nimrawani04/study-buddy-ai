@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedWorkspaceIndexRouteImport } from './routes/_authenticated/workspace.index'
 import { Route as AuthenticatedWorkspaceLibraryRouteImport } from './routes/_authenticated/workspace.library'
+import { Route as AuthenticatedWorkspaceSetSetIdRouteImport } from './routes/_authenticated/workspace.set.$setId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -41,18 +42,26 @@ const AuthenticatedWorkspaceLibraryRoute =
     path: '/workspace/library',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedWorkspaceSetSetIdRoute =
+  AuthenticatedWorkspaceSetSetIdRouteImport.update({
+    id: '/workspace/set/$setId',
+    path: '/workspace/set/$setId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/workspace/library': typeof AuthenticatedWorkspaceLibraryRoute
   '/workspace/': typeof AuthenticatedWorkspaceIndexRoute
+  '/workspace/set/$setId': typeof AuthenticatedWorkspaceSetSetIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/workspace/library': typeof AuthenticatedWorkspaceLibraryRoute
   '/workspace': typeof AuthenticatedWorkspaceIndexRoute
+  '/workspace/set/$setId': typeof AuthenticatedWorkspaceSetSetIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -61,12 +70,23 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/_authenticated/workspace/library': typeof AuthenticatedWorkspaceLibraryRoute
   '/_authenticated/workspace/': typeof AuthenticatedWorkspaceIndexRoute
+  '/_authenticated/workspace/set/$setId': typeof AuthenticatedWorkspaceSetSetIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/workspace/library' | '/workspace/'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/workspace/library'
+    | '/workspace/'
+    | '/workspace/set/$setId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/workspace/library' | '/workspace'
+  to:
+    | '/'
+    | '/auth'
+    | '/workspace/library'
+    | '/workspace'
+    | '/workspace/set/$setId'
   id:
     | '__root__'
     | '/'
@@ -74,6 +94,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/_authenticated/workspace/library'
     | '/_authenticated/workspace/'
+    | '/_authenticated/workspace/set/$setId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -119,17 +140,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWorkspaceLibraryRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/workspace/set/$setId': {
+      id: '/_authenticated/workspace/set/$setId'
+      path: '/workspace/set/$setId'
+      fullPath: '/workspace/set/$setId'
+      preLoaderRoute: typeof AuthenticatedWorkspaceSetSetIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedWorkspaceLibraryRoute: typeof AuthenticatedWorkspaceLibraryRoute
   AuthenticatedWorkspaceIndexRoute: typeof AuthenticatedWorkspaceIndexRoute
+  AuthenticatedWorkspaceSetSetIdRoute: typeof AuthenticatedWorkspaceSetSetIdRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedWorkspaceLibraryRoute: AuthenticatedWorkspaceLibraryRoute,
   AuthenticatedWorkspaceIndexRoute: AuthenticatedWorkspaceIndexRoute,
+  AuthenticatedWorkspaceSetSetIdRoute: AuthenticatedWorkspaceSetSetIdRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
