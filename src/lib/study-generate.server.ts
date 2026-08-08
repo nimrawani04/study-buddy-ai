@@ -81,7 +81,7 @@ export async function generateOutput(kind: OutputKind, input: GenerateInput): Pr
       "accurate, source-faithful, syllabus-style material. Never invent citations or fake " +
       "references. Be specific and technical rather than vague.",
     prompt: `${context(input)}\n\n---\n\n${PROMPTS[kind]}`,
-    output: Output.object({ schema: SCHEMAS[kind] }),
+    output: Output.object({ schema }),
     providerOptions: {
       openai: {
         store: false,
