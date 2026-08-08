@@ -73,6 +73,7 @@ const SCHEMAS = {
 
 export async function generateOutput(kind: OutputKind, input: GenerateInput): Promise<unknown> {
   const lovable = provider();
+  const schema: z.ZodTypeAny = SCHEMAS[kind];
   const result = streamText({
     model: lovable.responses(MODEL_ID),
     system:
