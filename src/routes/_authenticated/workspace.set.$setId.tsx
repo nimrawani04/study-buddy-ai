@@ -9,6 +9,7 @@ import remarkGfm from "remark-gfm";
 
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { getStudySet } from "@/lib/study.functions";
+import { buildStudyPackPdf } from "@/lib/study-pdf";
 import {
   OUTPUT_META,
   type FlashcardsContent,
