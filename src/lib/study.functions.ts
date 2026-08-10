@@ -18,10 +18,13 @@ export const generateStudySet = createServerFn({ method: "POST" })
         outputs: data.outputs,
         level: data.level,
         instructions: data.instructions ?? null,
+        exam_date: data.examDate ?? null,
+        is_pack: data.isPack ?? false,
         status: "generating",
       })
       .select("id")
       .single();
+
 
     if (setError || !set) throw new Error(setError?.message ?? "Could not create study set");
 
