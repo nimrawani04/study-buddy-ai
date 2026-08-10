@@ -79,7 +79,7 @@ export const listStudySets = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("study_sets")
-      .select("id, subject, topics, outputs, level, status, created_at")
+      .select("id, subject, topics, outputs, level, status, exam_date, is_pack, created_at")
       .order("created_at", { ascending: false })
       .limit(60);
     if (error) throw new Error(error.message);
@@ -92,9 +92,12 @@ export const getStudySet = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     const { data: set, error } = await context.supabase
       .from("study_sets")
-      .select("id, subject, topics, outputs, level, instructions, status, created_at")
+      .select(
+        "id, subject, topics, outputs, level, instructions, status, exam_date, is_pack, created_at",
+      )
       .eq("id", data.setId)
       .maybeSingle();
+
     if (error) throw new Error(error.message);
     if (!set) return null;
 
