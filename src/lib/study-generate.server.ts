@@ -31,11 +31,13 @@ function context(input: GenerateInput) {
     `Subject: ${input.subject}`,
     `Academic level: ${input.level}`,
     `Topics to cover:\n${input.topics.map((t, i) => `${i + 1}. ${t}`).join("\n")}`,
+    input.examDate ? `Exam date (deadline): ${input.examDate}` : "",
     input.instructions ? `Extra instructions from the student: ${input.instructions}` : "",
   ]
     .filter(Boolean)
     .join("\n\n");
 }
+
 
 const PROMPTS: Record<OutputKind, string> = {
   notes: `Write complete exam-preparation notes in Markdown covering every listed topic.
