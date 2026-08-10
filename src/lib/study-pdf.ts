@@ -240,7 +240,7 @@ const ORDER: OutputKind[] = [
   "mock_paper",
 ];
 
-export function buildStudyPackPdf(set: SetMeta, outputs: OutputRow[]) {
+export function renderStudyPackDoc(set: SetMeta, outputs: OutputRow[]) {
   const d = new Doc();
 
   // Cover
@@ -288,5 +288,10 @@ export function buildStudyPackPdf(set: SetMeta, outputs: OutputRow[]) {
       .replace(/^-|-$/g, "")
       .slice(0, 60) || "study-pack";
 
-  d.doc.save(`${slug}.pdf`);
+  return { doc: d.doc, filename: `${slug}.pdf` };
+}
+
+export function buildStudyPackPdf(set: SetMeta, outputs: OutputRow[]) {
+  const { doc, filename } = renderStudyPackDoc(set, outputs);
+  doc.save(filename);
 }
