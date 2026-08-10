@@ -175,6 +175,19 @@ function SetPage() {
 
   const activeOutput = outputs.find((o) => o.kind === current);
 
+  async function downloadPdf() {
+    if (!data || !outputs.length) return;
+    setExporting(true);
+    try {
+      buildStudyPackPdf(data.set, outputs);
+      toast.success("PDF downloaded");
+    } catch {
+      toast.error("Could not build the PDF");
+    } finally {
+      setExporting(false);
+    }
+  }
+
   return (
     <WorkspaceShell>
       <Link
@@ -184,22 +197,40 @@ function SetPage() {
         <ArrowLeft className="size-4" /> Library
       </Link>
 
-      <h1 className="mt-4 text-4xl md:text-5xl">{data.set.subject}</h1>
-      <p className="mt-2 text-sm text-muted-foreground">{data.set.topics.join(" · ")}</p>
-      {(data.set.is_pack || data.set.exam_date) && (
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-          {data.set.is_pack && (
-            <span className="rounded-full border border-primary/50 px-2.5 py-0.5 text-primary">
-              Study pack
-            </span>
-          )}
-          {data.set.exam_date && (
-            <span className="rounded-full border border-border px-2.5 py-0.5 text-muted-foreground">
-              Exam {new Date(`${data.set.exam_date}T00:00:00`).toLocaleDateString()}
-            </span>
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-4xl md:text-5xl">{data.set.subject}</h1>
+          <p className="mt-2 text-sm text-muted-foreground">{data.set.topics.join(" · ")}</p>
+          {(data.set.is_pack || data.set.exam_date) && (
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+              {data.set.is_pack && (
+                <span className="rounded-full border border-primary/50 px-2.5 py-0.5 text-primary">
+                  Study pack
+                </span>
+              )}
+              {data.set.exam_date && (
+                <span className="rounded-full border border-border px-2.5 py-0.5 text-muted-foreground">
+                  Exam {new Date(`${data.set.exam_date}T00:00:00`).toLocaleDateString()}
+                </span>
+              )}
+            </div>
           )}
         </div>
-      )}
+
+        <button
+          onClick={downloadPdf}
+          disabled={exporting || !outputs.length}
+          className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+        >
+          {exporting ? (
+            <Loader2 className="size-4 animate-spin" strokeWidth={1.75} />
+          ) : (
+            <Download className="size-4" strokeWidth={1.75} />
+          )}
+          Export PDF
+        </button>
+      </div>
+
 
       <div className="mt-7 flex flex-wrap gap-2 border-b border-border pb-3">
         {outputs.map((output) => {
