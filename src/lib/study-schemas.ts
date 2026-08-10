@@ -7,7 +7,9 @@ export const OUTPUT_KINDS = [
   "mcqs",
   "short_questions",
   "long_questions",
+  "mock_paper",
 ] as const;
+
 
 export type OutputKind = (typeof OUTPUT_KINDS)[number];
 
