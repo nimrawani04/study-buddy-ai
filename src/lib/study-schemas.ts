@@ -47,7 +47,13 @@ export const OUTPUT_META: Record<
     blurb: "10 mark questions with structured answers",
     icon: "ScrollText",
   },
+  mock_paper: {
+    label: "Mock paper",
+    blurb: "Full exam-style paper with marking scheme and answer key",
+    icon: "FileText",
+  },
 };
+
 
 export const LEVELS = ["school", "undergraduate", "university", "postgraduate"] as const;
 export type Level = (typeof LEVELS)[number];
