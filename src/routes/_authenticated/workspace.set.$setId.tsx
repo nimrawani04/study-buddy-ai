@@ -150,6 +150,7 @@ function SetPage() {
 
   const outputs = useMemo(() => data?.outputs ?? [], [data]);
   const [active, setActive] = useState<OutputKind | null>(null);
+  const [exporting, setExporting] = useState(false);
   const current = active ?? (outputs[0]?.kind as OutputKind | undefined) ?? null;
 
   if (isPending) {
