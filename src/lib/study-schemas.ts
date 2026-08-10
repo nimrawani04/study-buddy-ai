@@ -96,6 +96,12 @@ export const generateInputSchema = z.object({
   outputs: z.array(z.enum(OUTPUT_KINDS)).min(1),
   level: z.enum(LEVELS).default("university"),
   instructions: z.string().max(1200).optional(),
+  examDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  isPack: z.boolean().optional(),
 });
+
 
 export type GenerateInput = z.infer<typeof generateInputSchema>;
