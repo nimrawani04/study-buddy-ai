@@ -66,6 +66,20 @@ function LibraryPage() {
                 <p className="mt-1 truncate text-sm text-muted-foreground">
                   {set.topics.join(" · ")}
                 </p>
+                {(set.is_pack || set.exam_date) && (
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
+                    {set.is_pack && (
+                      <span className="rounded-full border border-primary/50 px-2.5 py-0.5 text-primary">
+                        Study pack
+                      </span>
+                    )}
+                    {set.exam_date && (
+                      <span className="text-muted-foreground">
+                        Exam {new Date(`${set.exam_date}T00:00:00`).toLocaleDateString()}
+                      </span>
+                    )}
+                  </div>
+                )}
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {(set.outputs as OutputKind[]).map((kind) => (
                     <span

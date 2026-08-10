@@ -7,7 +7,9 @@ export const OUTPUT_KINDS = [
   "mcqs",
   "short_questions",
   "long_questions",
+  "mock_paper",
 ] as const;
+
 
 export type OutputKind = (typeof OUTPUT_KINDS)[number];
 
@@ -45,7 +47,13 @@ export const OUTPUT_META: Record<
     blurb: "10 mark questions with structured answers",
     icon: "ScrollText",
   },
+  mock_paper: {
+    label: "Mock paper",
+    blurb: "Full exam-style paper with marking scheme and answer key",
+    icon: "FileText",
+  },
 };
+
 
 export const LEVELS = ["school", "undergraduate", "university", "postgraduate"] as const;
 export type Level = (typeof LEVELS)[number];
@@ -88,6 +96,12 @@ export const generateInputSchema = z.object({
   outputs: z.array(z.enum(OUTPUT_KINDS)).min(1),
   level: z.enum(LEVELS).default("university"),
   instructions: z.string().max(1200).optional(),
+  examDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  isPack: z.boolean().optional(),
 });
+
 
 export type GenerateInput = z.infer<typeof generateInputSchema>;

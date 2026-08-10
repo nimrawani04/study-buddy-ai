@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
@@ -88,6 +88,19 @@ function GeneratePage() {
         Paste your topic list from the syllabus, choose the outputs, and StudyOS builds the whole
         set in one run.
       </p>
+
+      <Link
+        to="/workspace/pack"
+        className="mt-6 flex items-center justify-between gap-4 rounded-xl border border-primary/40 bg-primary/5 px-5 py-4 transition-colors hover:bg-primary/10"
+      >
+        <span>
+          <span className="block text-sm font-semibold">Preparing for an exam?</span>
+          <span className="mt-0.5 block text-xs text-muted-foreground">
+            Create a full study pack with mock papers and a deadline.
+          </span>
+        </span>
+        <span className="text-sm text-primary">Create study pack →</span>
+      </Link>
 
       <div className="panel mt-8 p-6 md:p-8">
         <label htmlFor="subject" className="text-xs tracking-wide text-muted-foreground uppercase">

@@ -31,11 +31,13 @@ function context(input: GenerateInput) {
     `Subject: ${input.subject}`,
     `Academic level: ${input.level}`,
     `Topics to cover:\n${input.topics.map((t, i) => `${i + 1}. ${t}`).join("\n")}`,
+    input.examDate ? `Exam date (deadline): ${input.examDate}` : "",
     input.instructions ? `Extra instructions from the student: ${input.instructions}` : "",
   ]
     .filter(Boolean)
     .join("\n\n");
 }
+
 
 const PROMPTS: Record<OutputKind, string> = {
   notes: `Write complete exam-preparation notes in Markdown covering every listed topic.
@@ -60,6 +62,13 @@ concise model answer written the way a student should write it in an exam, and t
   long_questions: `Create 5–8 long-answer exam questions (10 marks each) across the topics, each with a
 structured model answer using short paragraphs and bullet points, including relevant
 comparisons or steps, and the marks value.`,
+  mock_paper: `Write a complete mock examination paper in Markdown for this subject, as if set by the
+department. Start with a header block: subject, level, total marks (70), duration (3 hours)
+and general instructions. Then Section A (10 x 2 mark short answers), Section B (5 x 5 mark
+questions with internal choice) and Section C (2 x 10 mark long questions with choice),
+distributed fairly across every listed topic. After the paper, add a horizontal rule and a
+"Marking scheme & answer key" section with a concise model answer and mark breakdown for
+every question. Return the whole thing as one Markdown string.`,
 };
 
 const SCHEMAS = {
@@ -69,7 +78,9 @@ const SCHEMAS = {
   mcqs: mcqsSchema,
   short_questions: questionsSchema,
   long_questions: questionsSchema,
+  mock_paper: markdownSchema,
 } satisfies Record<OutputKind, z.ZodTypeAny>;
+
 
 export async function generateOutput(kind: OutputKind, input: GenerateInput): Promise<unknown> {
   const lovable = provider();

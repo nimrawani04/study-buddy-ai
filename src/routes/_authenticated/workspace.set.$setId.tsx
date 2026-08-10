@@ -127,6 +127,7 @@ function renderOutput(kind: OutputKind, content: unknown) {
   switch (kind) {
     case "notes":
     case "summary":
+    case "mock_paper":
       return <MarkdownView content={content as MarkdownContent} />;
     case "flashcards":
       return <Flashcards content={content as FlashcardsContent} />;
@@ -183,6 +184,20 @@ function SetPage() {
 
       <h1 className="mt-4 text-4xl md:text-5xl">{data.set.subject}</h1>
       <p className="mt-2 text-sm text-muted-foreground">{data.set.topics.join(" · ")}</p>
+      {(data.set.is_pack || data.set.exam_date) && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+          {data.set.is_pack && (
+            <span className="rounded-full border border-primary/50 px-2.5 py-0.5 text-primary">
+              Study pack
+            </span>
+          )}
+          {data.set.exam_date && (
+            <span className="rounded-full border border-border px-2.5 py-0.5 text-muted-foreground">
+              Exam {new Date(`${data.set.exam_date}T00:00:00`).toLocaleDateString()}
+            </span>
+          )}
+        </div>
+      )}
 
       <div className="mt-7 flex flex-wrap gap-2 border-b border-border pb-3">
         {outputs.map((output) => {

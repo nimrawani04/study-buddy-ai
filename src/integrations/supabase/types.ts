@@ -52,8 +52,10 @@ export type Database = {
       study_sets: {
         Row: {
           created_at: string
+          exam_date: string | null
           id: string
           instructions: string | null
+          is_pack: boolean
           level: string
           outputs: string[]
           status: string
@@ -63,8 +65,10 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          exam_date?: string | null
           id?: string
           instructions?: string | null
+          is_pack?: boolean
           level?: string
           outputs?: string[]
           status?: string
@@ -74,8 +78,10 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          exam_date?: string | null
           id?: string
           instructions?: string | null
+          is_pack?: boolean
           level?: string
           outputs?: string[]
           status?: string
