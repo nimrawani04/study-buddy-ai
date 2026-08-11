@@ -34,8 +34,7 @@ const LEVEL_LABELS: Record<Level, string> = {
 };
 
 function GeneratePage() {
-  const navigate = useNavigate();
-  const generate = useServerFn(generateStudySet);
+  const { run, isRunning, steps } = useStudyGeneration();
 
   const [subject, setSubject] = useState("");
   const [topicsText, setTopicsText] = useState("");
@@ -49,25 +48,15 @@ function GeneratePage() {
     .filter(Boolean)
     .slice(0, 20);
 
-  const mutation = useMutation({
-    mutationFn: () =>
-      generate({
-        data: {
-          subject: subject.trim(),
-          topics,
-          outputs: selected,
-          level,
-          instructions: instructions.trim() || undefined,
-        },
-      }),
-    onSuccess: (result) => {
-      if (result.failed) toast.warning(`${result.failed} section(s) could not be generated.`);
-      toast.success("Study set ready");
-      navigate({ to: "/workspace/set/$setId", params: { setId: result.setId } });
-    },
-    onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Generation failed. Try again."),
-  });
+  function submit() {
+    void run({
+      subject: subject.trim(),
+      topics,
+      outputs: selected,
+      level,
+      ...(instructions.trim() ? { instructions: instructions.trim() } : {}),
+    });
+  }
 
   function toggle(kind: OutputKind) {
     setSelected((prev) =>
@@ -76,7 +65,8 @@ function GeneratePage() {
   }
 
   const canSubmit =
-    subject.trim().length > 1 && topics.length > 0 && selected.length > 0 && !mutation.isPending;
+    subject.trim().length > 1 && topics.length > 0 && selected.length > 0 && !isRunning;
+
 
   return (
     <WorkspaceShell>
