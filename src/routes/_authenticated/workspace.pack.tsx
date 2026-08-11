@@ -1,12 +1,9 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
-import { useMutation } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { toast } from "sonner";
-import { CalendarDays, Loader2 } from "lucide-react";
+import { CalendarDays, Check, Loader2 } from "lucide-react";
 
 import { WorkspaceShell } from "@/components/WorkspaceShell";
-import { generateStudySet } from "@/lib/study.functions";
+import { useStudyGeneration } from "@/lib/use-study-generation";
 import { LEVELS, OUTPUT_META, type Level, type OutputKind } from "@/lib/study-schemas";
 
 export const Route = createFileRoute("/_authenticated/workspace/pack")({
@@ -55,8 +52,7 @@ function daysUntil(date: string) {
 }
 
 function PackPage() {
-  const navigate = useNavigate();
-  const generate = useServerFn(generateStudySet);
+  const { run, isRunning, steps } = useStudyGeneration();
 
   const [exam, setExam] = useState("");
   const [topicsText, setTopicsText] = useState("");
@@ -73,27 +69,17 @@ function PackPage() {
 
   const remaining = examDate ? daysUntil(examDate) : null;
 
-  const mutation = useMutation({
-    mutationFn: () =>
-      generate({
-        data: {
-          subject: exam.trim(),
-          topics,
-          outputs: selected,
-          level,
-          isPack: true,
-          examDate: examDate || undefined,
-          instructions: instructions.trim() || undefined,
-        },
-      }),
-    onSuccess: (result) => {
-      if (result.failed) toast.warning(`${result.failed} section(s) could not be generated.`);
-      toast.success("Study pack ready");
-      navigate({ to: "/workspace/set/$setId", params: { setId: result.setId } });
-    },
-    onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Generation failed. Try again."),
-  });
+  function submit() {
+    void run({
+      subject: exam.trim(),
+      topics,
+      outputs: selected,
+      level,
+      isPack: true,
+      ...(examDate ? { examDate } : {}),
+      ...(instructions.trim() ? { instructions: instructions.trim() } : {}),
+    });
+  }
 
   function toggle(kind: OutputKind) {
     setSelected((prev) =>
@@ -102,7 +88,8 @@ function PackPage() {
   }
 
   const canSubmit =
-    exam.trim().length > 1 && topics.length > 0 && selected.length > 0 && !mutation.isPending;
+    exam.trim().length > 1 && topics.length > 0 && selected.length > 0 && !isRunning;
+
 
   return (
     <WorkspaceShell>
@@ -251,19 +238,48 @@ function PackPage() {
         </div>
 
         <button
-          onClick={() => mutation.mutate()}
+          onClick={submit}
           disabled={!canSubmit}
           className="mt-9 flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 py-4 text-sm font-semibold text-primary-foreground shadow-lamp transition-transform hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-50"
         >
-          {mutation.isPending ? (
+          {isRunning ? (
             <>
               <Loader2 className="size-4 animate-spin" />
-              Building your study pack… this can take a couple of minutes
+              Building your study pack… section by section
             </>
           ) : (
             "Create study pack"
           )}
         </button>
+
+        {steps.length > 0 && (
+          <ul className="mt-6 space-y-2">
+            {steps.map((step) => (
+              <li key={step.kind} className="flex items-center gap-2.5 text-sm">
+                <span className="flex size-4 items-center justify-center">
+                  {step.status === "running" ? (
+                    <Loader2 className="size-4 animate-spin text-primary" />
+                  ) : step.status === "done" ? (
+                    <Check className="size-4 text-primary" />
+                  ) : step.status === "error" ? (
+                    <span className="text-destructive">!</span>
+                  ) : (
+                    <span className="size-1.5 rounded-full bg-muted-foreground/50" />
+                  )}
+                </span>
+                <span
+                  className={
+                    step.status === "pending" ? "text-muted-foreground" : "text-foreground"
+                  }
+                >
+                  {OUTPUT_META[step.kind].label}
+                  {step.status === "error" ? " — failed" : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+
       </div>
     </WorkspaceShell>
   );

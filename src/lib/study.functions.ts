@@ -1,15 +1,16 @@
 import { createServerFn } from "@tanstack/react-start";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { generateInputSchema, type OutputKind } from "./study-schemas";
+import { generateInputSchema, OUTPUT_KINDS, type OutputKind } from "./study-schemas";
 
-export const generateStudySet = createServerFn({ method: "POST" })
+/** Step 1 — create the set row fast, so the long AI work can be split per output. */
+export const createStudySet = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => generateInputSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
 
-    const { data: set, error: setError } = await supabase
+    const { data: set, error } = await supabase
       .from("study_sets")
       .insert({
         user_id: userId,
@@ -25,53 +26,70 @@ export const generateStudySet = createServerFn({ method: "POST" })
       .select("id")
       .single();
 
+    if (error || !set) throw new Error(error?.message ?? "Could not create study set");
+    return { setId: set.id as string };
+  });
 
-    if (setError || !set) throw new Error(setError?.message ?? "Could not create study set");
+/** Step 2 — generate exactly one output for a set (one short-lived request each). */
+export const generateSetOutput = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { setId: string; kind: OutputKind }) => {
+    if (!input?.setId || typeof input.setId !== "string") throw new Error("Missing setId");
+    if (!OUTPUT_KINDS.includes(input.kind)) throw new Error("Unknown output kind");
+    return input;
+  })
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+
+    const { data: set, error } = await supabase
+      .from("study_sets")
+      .select("id, subject, topics, level, instructions, exam_date")
+      .eq("id", data.setId)
+      .maybeSingle();
+
+    if (error) throw new Error(error.message);
+    if (!set) throw new Error("Study set not found");
 
     const { generateOutput } = await import("./study-generate.server");
 
-    const results = await Promise.allSettled(
-      data.outputs.map(async (kind: OutputKind) => ({
-        kind,
-        content: await generateOutput(kind, data),
-      })),
-    );
+    const content = await generateOutput(data.kind, {
+      subject: set.subject,
+      topics: set.topics,
+      level: (set.level ?? "university") as never,
+      outputs: [data.kind],
+      ...(set.instructions ? { instructions: set.instructions } : {}),
+      ...(set.exam_date ? { examDate: set.exam_date } : {}),
+    });
 
-    const rows = results
-      .filter(
-        (r): r is PromiseFulfilledResult<{ kind: OutputKind; content: unknown }> =>
-          r.status === "fulfilled",
-      )
-      .map((r) => ({
-        set_id: set.id,
-        user_id: userId,
-        kind: r.value.kind,
-        content: r.value.content as never,
-      }));
+    const { error: insertError } = await supabase.from("study_outputs").insert({
+      set_id: set.id,
+      user_id: userId,
+      kind: data.kind,
+      content: content as never,
+    });
+    if (insertError) throw new Error(insertError.message);
 
-    const failed = results.filter((r) => r.status === "rejected");
-    if (failed.length) {
-      console.error(
-        "study generation failures",
-        failed.map((f) => (f as PromiseRejectedResult).reason),
-      );
-    }
+    return { kind: data.kind, ok: true as const };
+  });
 
-    if (rows.length) {
-      const { error: outErr } = await supabase.from("study_outputs").insert(rows);
-      if (outErr) throw new Error(outErr.message);
-    }
+/** Step 3 — mark the set complete (or failed when nothing was produced). */
+export const finalizeStudySet = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { setId: string }) => input)
+  .handler(async ({ data, context }) => {
+    const { count, error } = await context.supabase
+      .from("study_outputs")
+      .select("id", { count: "exact", head: true })
+      .eq("set_id", data.setId);
+    if (error) throw new Error(error.message);
 
-    await supabase
+    const generated = count ?? 0;
+    await context.supabase
       .from("study_sets")
-      .update({ status: rows.length ? "complete" : "failed" })
-      .eq("id", set.id);
+      .update({ status: generated ? "complete" : "failed" })
+      .eq("id", data.setId);
 
-    if (!rows.length) {
-      throw new Error("Generation failed. Please try again in a moment.");
-    }
-
-    return { setId: set.id as string, generated: rows.length, failed: failed.length };
+    return { generated };
   });
 
 export const listStudySets = createServerFn({ method: "GET" })
