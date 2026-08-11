@@ -238,19 +238,48 @@ function PackPage() {
         </div>
 
         <button
-          onClick={() => mutation.mutate()}
+          onClick={submit}
           disabled={!canSubmit}
           className="mt-9 flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 py-4 text-sm font-semibold text-primary-foreground shadow-lamp transition-transform hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-50"
         >
-          {mutation.isPending ? (
+          {isRunning ? (
             <>
               <Loader2 className="size-4 animate-spin" />
-              Building your study pack… this can take a couple of minutes
+              Building your study pack… section by section
             </>
           ) : (
             "Create study pack"
           )}
         </button>
+
+        {steps.length > 0 && (
+          <ul className="mt-6 space-y-2">
+            {steps.map((step) => (
+              <li key={step.kind} className="flex items-center gap-2.5 text-sm">
+                <span className="flex size-4 items-center justify-center">
+                  {step.status === "running" ? (
+                    <Loader2 className="size-4 animate-spin text-primary" />
+                  ) : step.status === "done" ? (
+                    <Check className="size-4 text-primary" />
+                  ) : step.status === "error" ? (
+                    <span className="text-destructive">!</span>
+                  ) : (
+                    <span className="size-1.5 rounded-full bg-muted-foreground/50" />
+                  )}
+                </span>
+                <span
+                  className={
+                    step.status === "pending" ? "text-muted-foreground" : "text-foreground"
+                  }
+                >
+                  {OUTPUT_META[step.kind].label}
+                  {step.status === "error" ? " — failed" : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+
       </div>
     </WorkspaceShell>
   );
