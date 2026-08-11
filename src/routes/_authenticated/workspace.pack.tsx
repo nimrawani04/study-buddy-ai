@@ -52,8 +52,7 @@ function daysUntil(date: string) {
 }
 
 function PackPage() {
-  const navigate = useNavigate();
-  const generate = useServerFn(generateStudySet);
+  const { run, isRunning, steps } = useStudyGeneration();
 
   const [exam, setExam] = useState("");
   const [topicsText, setTopicsText] = useState("");
@@ -70,27 +69,17 @@ function PackPage() {
 
   const remaining = examDate ? daysUntil(examDate) : null;
 
-  const mutation = useMutation({
-    mutationFn: () =>
-      generate({
-        data: {
-          subject: exam.trim(),
-          topics,
-          outputs: selected,
-          level,
-          isPack: true,
-          examDate: examDate || undefined,
-          instructions: instructions.trim() || undefined,
-        },
-      }),
-    onSuccess: (result) => {
-      if (result.failed) toast.warning(`${result.failed} section(s) could not be generated.`);
-      toast.success("Study pack ready");
-      navigate({ to: "/workspace/set/$setId", params: { setId: result.setId } });
-    },
-    onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Generation failed. Try again."),
-  });
+  function submit() {
+    void run({
+      subject: exam.trim(),
+      topics,
+      outputs: selected,
+      level,
+      isPack: true,
+      ...(examDate ? { examDate } : {}),
+      ...(instructions.trim() ? { instructions: instructions.trim() } : {}),
+    });
+  }
 
   function toggle(kind: OutputKind) {
     setSelected((prev) =>
@@ -99,7 +88,8 @@ function PackPage() {
   }
 
   const canSubmit =
-    exam.trim().length > 1 && topics.length > 0 && selected.length > 0 && !mutation.isPending;
+    exam.trim().length > 1 && topics.length > 0 && selected.length > 0 && !isRunning;
+
 
   return (
     <WorkspaceShell>
