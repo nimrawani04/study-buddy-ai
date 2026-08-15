@@ -3,6 +3,11 @@ import { useState } from "react";
 import { CalendarDays, Check, Loader2 } from "lucide-react";
 
 import { WorkspaceShell } from "@/components/WorkspaceShell";
+import {
+  ReferenceUpload,
+  composeInstructions,
+  type ReferenceDoc,
+} from "@/components/ReferenceUpload";
 import { useStudyGeneration } from "@/lib/use-study-generation";
 import { LEVELS, OUTPUT_META, type Level, type OutputKind } from "@/lib/study-schemas";
 
@@ -60,6 +65,7 @@ function PackPage() {
   const [instructions, setInstructions] = useState("");
   const [level, setLevel] = useState<Level>("university");
   const [selected, setSelected] = useState<OutputKind[]>(PACK_OUTPUTS);
+  const [docs, setDocs] = useState<ReferenceDoc[]>([]);
 
   const topics = topicsText
     .split("\n")
@@ -77,7 +83,9 @@ function PackPage() {
       level,
       isPack: true,
       ...(examDate ? { examDate } : {}),
-      ...(instructions.trim() ? { instructions: instructions.trim() } : {}),
+      ...(composeInstructions(instructions, docs)
+        ? { instructions: composeInstructions(instructions, docs) }
+        : {}),
     });
   }
 
@@ -234,6 +242,7 @@ function PackPage() {
               placeholder="70 marks, 3 hours, Section A/B/C pattern, focus on diagrams…"
               className="mt-1.5 w-full rounded-lg border border-input bg-background px-3.5 py-2.5 text-sm outline-none focus:border-ring"
             />
+            <ReferenceUpload docs={docs} onChange={setDocs} disabled={isRunning} />
           </div>
         </div>
 
