@@ -3,6 +3,11 @@ import { useState } from "react";
 import { Check, Loader2 } from "lucide-react";
 
 import { WorkspaceShell } from "@/components/WorkspaceShell";
+import {
+  ReferenceUpload,
+  composeInstructions,
+  type ReferenceDoc,
+} from "@/components/ReferenceUpload";
 import { useStudyGeneration } from "@/lib/use-study-generation";
 import { LEVELS, OUTPUT_KINDS, OUTPUT_META, type Level, type OutputKind } from "@/lib/study-schemas";
 
@@ -41,6 +46,7 @@ function GeneratePage() {
   const [instructions, setInstructions] = useState("");
   const [level, setLevel] = useState<Level>("university");
   const [selected, setSelected] = useState<OutputKind[]>(["notes", "flashcards", "mcqs"]);
+  const [docs, setDocs] = useState<ReferenceDoc[]>([]);
 
   const topics = topicsText
     .split("\n")
@@ -49,12 +55,13 @@ function GeneratePage() {
     .slice(0, 20);
 
   function submit() {
+    const composed = composeInstructions(instructions, docs);
     void run({
       subject: subject.trim(),
       topics,
       outputs: selected,
       level,
-      ...(instructions.trim() ? { instructions: instructions.trim() } : {}),
+      ...(composed ? { instructions: composed } : {}),
     });
   }
 
@@ -193,6 +200,7 @@ function GeneratePage() {
               placeholder="Follow our university pattern, focus on diagrams, keep answers exam-length…"
               className="mt-1.5 w-full rounded-lg border border-input bg-background px-3.5 py-2.5 text-sm outline-none focus:border-ring"
             />
+            <ReferenceUpload docs={docs} onChange={setDocs} disabled={isRunning} />
           </div>
         </div>
 
