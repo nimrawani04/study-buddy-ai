@@ -35,6 +35,7 @@ type Result = {
   papers: ResearchPaper[];
   order: ReadingStep[];
   searchTips: string[];
+  planError: string;
 };
 
 const STAGES = [
@@ -133,6 +134,11 @@ function ResearchPage() {
 
       {result && result.papers.length > 0 && (
         <div className="mt-10 space-y-10">
+          {result.planError && (
+            <p className="rounded-lg border border-border bg-secondary px-4 py-3 text-sm text-muted-foreground">
+              {result.planError}
+            </p>
+          )}
           {result.overview && (
             <section className="panel p-6">
               <h2 className="text-xs tracking-wide text-muted-foreground uppercase">
@@ -181,7 +187,7 @@ function ResearchPage() {
 
           {extras.length > 0 && (
             <section>
-              <h2 className="text-2xl">Also relevant</h2>
+              <h2 className="text-2xl">{result.order.length ? "Also relevant" : "Papers found"}</h2>
               <ul className="mt-4 space-y-3">
                 {extras.map((paper) => (
                   <li key={paper.id} className="panel p-5">
