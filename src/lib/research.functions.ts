@@ -11,15 +11,25 @@ export const researchTopic = createServerFn({ method: "POST" })
 
     const papers = await searchPapers(data.topic);
     if (!papers.length) {
-      return {
-        topic: data.topic,
-        overview: "",
-        papers: [],
-        order: [],
-        searchTips: [],
-      };
+      return { topic: data.topic, overview: "", papers, order: [], searchTips: [], planError: "" };
     }
 
-    const plan = await buildReadingPlan(data.topic, papers);
-    return { topic: data.topic, papers, ...plan };
+    try {
+      const plan = await buildReadingPlan(data.topic, papers);
+      return { topic: data.topic, papers, ...plan, planError: "" };
+    } catch (error) {
+      // Still return the papers so the search is useful without the AI ordering.
+      const message = error instanceof Error ? error.message : "Could not build the reading order.";
+      const friendly = message.includes("[402]")
+        ? "The reading order needs AI credits, which have run out — showing the papers we found."
+        : "Could not build the reading order right now — showing the papers we found.";
+      return {
+        topic: data.topic,
+        papers,
+        overview: "",
+        order: [],
+        searchTips: [],
+        planError: friendly,
+      };
+    }
   });
