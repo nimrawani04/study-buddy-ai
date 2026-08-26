@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedWorkspaceIndexRouteImport } from './routes/_authenticated/workspace.index'
 import { Route as AuthenticatedWorkspaceLibraryRouteImport } from './routes/_authenticated/workspace.library'
 import { Route as AuthenticatedWorkspacePackRouteImport } from './routes/_authenticated/workspace.pack'
+import { Route as AuthenticatedWorkspaceResearchRouteImport } from './routes/_authenticated/workspace.research'
 import { Route as AuthenticatedWorkspaceSetSetIdRouteImport } from './routes/_authenticated/workspace.set.$setId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -49,6 +50,12 @@ const AuthenticatedWorkspacePackRoute =
     path: '/workspace/pack',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedWorkspaceResearchRoute =
+  AuthenticatedWorkspaceResearchRouteImport.update({
+    id: '/workspace/research',
+    path: '/workspace/research',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedWorkspaceSetSetIdRoute =
   AuthenticatedWorkspaceSetSetIdRouteImport.update({
     id: '/workspace/set/$setId',
@@ -61,6 +68,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/workspace/library': typeof AuthenticatedWorkspaceLibraryRoute
   '/workspace/pack': typeof AuthenticatedWorkspacePackRoute
+  '/workspace/research': typeof AuthenticatedWorkspaceResearchRoute
   '/workspace/': typeof AuthenticatedWorkspaceIndexRoute
   '/workspace/set/$setId': typeof AuthenticatedWorkspaceSetSetIdRoute
 }
@@ -69,6 +77,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/workspace/library': typeof AuthenticatedWorkspaceLibraryRoute
   '/workspace/pack': typeof AuthenticatedWorkspacePackRoute
+  '/workspace/research': typeof AuthenticatedWorkspaceResearchRoute
   '/workspace': typeof AuthenticatedWorkspaceIndexRoute
   '/workspace/set/$setId': typeof AuthenticatedWorkspaceSetSetIdRoute
 }
@@ -79,6 +88,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/_authenticated/workspace/library': typeof AuthenticatedWorkspaceLibraryRoute
   '/_authenticated/workspace/pack': typeof AuthenticatedWorkspacePackRoute
+  '/_authenticated/workspace/research': typeof AuthenticatedWorkspaceResearchRoute
   '/_authenticated/workspace/': typeof AuthenticatedWorkspaceIndexRoute
   '/_authenticated/workspace/set/$setId': typeof AuthenticatedWorkspaceSetSetIdRoute
 }
@@ -89,6 +99,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/workspace/library'
     | '/workspace/pack'
+    | '/workspace/research'
     | '/workspace/'
     | '/workspace/set/$setId'
   fileRoutesByTo: FileRoutesByTo
@@ -97,6 +108,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/workspace/library'
     | '/workspace/pack'
+    | '/workspace/research'
     | '/workspace'
     | '/workspace/set/$setId'
   id:
@@ -106,6 +118,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/_authenticated/workspace/library'
     | '/_authenticated/workspace/pack'
+    | '/_authenticated/workspace/research'
     | '/_authenticated/workspace/'
     | '/_authenticated/workspace/set/$setId'
   fileRoutesById: FileRoutesById
@@ -160,6 +173,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWorkspacePackRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/workspace/research': {
+      id: '/_authenticated/workspace/research'
+      path: '/workspace/research'
+      fullPath: '/workspace/research'
+      preLoaderRoute: typeof AuthenticatedWorkspaceResearchRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/workspace/set/$setId': {
       id: '/_authenticated/workspace/set/$setId'
       path: '/workspace/set/$setId'
@@ -173,6 +193,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedWorkspaceLibraryRoute: typeof AuthenticatedWorkspaceLibraryRoute
   AuthenticatedWorkspacePackRoute: typeof AuthenticatedWorkspacePackRoute
+  AuthenticatedWorkspaceResearchRoute: typeof AuthenticatedWorkspaceResearchRoute
   AuthenticatedWorkspaceIndexRoute: typeof AuthenticatedWorkspaceIndexRoute
   AuthenticatedWorkspaceSetSetIdRoute: typeof AuthenticatedWorkspaceSetSetIdRoute
 }
@@ -180,6 +201,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedWorkspaceLibraryRoute: AuthenticatedWorkspaceLibraryRoute,
   AuthenticatedWorkspacePackRoute: AuthenticatedWorkspacePackRoute,
+  AuthenticatedWorkspaceResearchRoute: AuthenticatedWorkspaceResearchRoute,
   AuthenticatedWorkspaceIndexRoute: AuthenticatedWorkspaceIndexRoute,
   AuthenticatedWorkspaceSetSetIdRoute: AuthenticatedWorkspaceSetSetIdRoute,
 }
