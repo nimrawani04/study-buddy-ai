@@ -1,15 +1,17 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { LayoutDashboard, Library, LogOut, PackageOpen } from "lucide-react";
+import { FlaskConical, LayoutDashboard, Library, LogOut, PackageOpen } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
 
 const nav = [
   { to: "/workspace", label: "Generate", icon: LayoutDashboard },
+  { to: "/workspace/research", label: "Research", icon: FlaskConical },
   { to: "/workspace/pack", label: "Study Pack", icon: PackageOpen },
   { to: "/workspace/library", label: "Library", icon: Library },
 ] as const;
+
 
 
 export function WorkspaceShell({ children }: { children: ReactNode }) {
