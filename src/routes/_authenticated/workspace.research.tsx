@@ -6,7 +6,7 @@ import { toast } from "sonner";
 
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { researchTopic } from "@/lib/research.functions";
-import type { ReadingStep, ResearchPaper } from "@/lib/research.server";
+import type { ReadingStep, ResearchPaper } from "@/lib/research-types";
 
 export const Route = createFileRoute("/_authenticated/workspace/research")({
   head: () => ({

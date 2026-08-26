@@ -1,32 +1,5 @@
 /** Research pipeline: find real papers on OpenAlex, then have AI order them for study. */
-
-export type ResearchPaper = {
-  id: string;
-  title: string;
-  authors: string[];
-  year: number | null;
-  venue: string | null;
-  citations: number;
-  openAccessUrl: string | null;
-  doi: string | null;
-  abstract: string | null;
-  type: string | null;
-};
-
-export type ReadingStep = {
-  id: string;
-  stage: "foundation" | "core" | "advanced";
-  why: string;
-  takeaway: string;
-};
-
-export type ResearchResult = {
-  topic: string;
-  overview: string;
-  papers: ResearchPaper[];
-  order: ReadingStep[];
-  searchTips: string[];
-};
+import type { ReadingStep, ResearchPaper } from "./research-types";
 
 type OpenAlexWork = {
   id?: string;
