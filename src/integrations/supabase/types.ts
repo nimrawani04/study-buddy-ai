@@ -14,6 +14,90 @@ export type Database = {
   }
   public: {
     Tables: {
+      reading_list_items: {
+        Row: {
+          abstract: string | null
+          authors: string[]
+          citations: number
+          created_at: string
+          doi: string | null
+          id: string
+          key_contribution: string | null
+          notes: string | null
+          paper_id: string
+          read: boolean
+          title: string
+          topic: string | null
+          url: string | null
+          user_id: string
+          venue: string | null
+          year: number | null
+        }
+        Insert: {
+          abstract?: string | null
+          authors?: string[]
+          citations?: number
+          created_at?: string
+          doi?: string | null
+          id?: string
+          key_contribution?: string | null
+          notes?: string | null
+          paper_id: string
+          read?: boolean
+          title: string
+          topic?: string | null
+          url?: string | null
+          user_id: string
+          venue?: string | null
+          year?: number | null
+        }
+        Update: {
+          abstract?: string | null
+          authors?: string[]
+          citations?: number
+          created_at?: string
+          doi?: string | null
+          id?: string
+          key_contribution?: string | null
+          notes?: string | null
+          paper_id?: string
+          read?: boolean
+          title?: string
+          topic?: string | null
+          url?: string | null
+          user_id?: string
+          venue?: string | null
+          year?: number | null
+        }
+        Relationships: []
+      }
+      shared_reading_paths: {
+        Row: {
+          created_at: string
+          id: string
+          overview: string | null
+          payload: Json
+          topic: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          overview?: string | null
+          payload: Json
+          topic: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          overview?: string | null
+          payload?: Json
+          topic?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       study_outputs: {
         Row: {
           content: Json
