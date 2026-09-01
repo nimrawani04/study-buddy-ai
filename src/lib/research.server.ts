@@ -14,6 +14,21 @@ type OpenAlexWork = {
   abstract_inverted_index?: Record<string, number[]> | null;
 };
 
+type CrossrefWork = {
+  DOI?: string;
+  title?: string[];
+  author?: { given?: string; family?: string }[];
+  published?: { "date-parts"?: number[][] };
+  published_print?: { "date-parts"?: number[][] };
+  published_online?: { "date-parts"?: number[][] };
+  "container-title"?: string[];
+  "is-referenced-by-count"?: number;
+  URL?: string;
+  abstract?: string;
+  type?: string;
+  link?: { URL?: string; "content-type"?: string }[];
+};
+
 function inflateAbstract(index: Record<string, number[]> | null | undefined): string | null {
   if (!index) return null;
   const words: string[] = [];
@@ -24,17 +39,50 @@ function inflateAbstract(index: Record<string, number[]> | null | undefined): st
   return text ? text.slice(0, 1200) : null;
 }
 
-export async function searchPapers(topic: string, limit = 14): Promise<ResearchPaper[]> {
+function cleanMarkup(value: string | undefined): string | null {
+  if (!value) return null;
+  const text = value
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+  return text ? text.slice(0, 1200) : null;
+}
+
+function retryDelay(response: Response, attempt: number): number {
+  const seconds = Number(response.headers.get("retry-after"));
+  if (Number.isFinite(seconds) && seconds > 0) return Math.min(seconds * 1000, 3000);
+  return 500 * (attempt + 1);
+}
+
+async function fetchWithRateLimitRetry(url: URL): Promise<Response> {
+  let response = await fetch(url, { headers: { Accept: "application/json" } });
+  for (let attempt = 0; response.status === 429 && attempt < 2; attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, retryDelay(response, attempt)));
+    response = await fetch(url, { headers: { Accept: "application/json" } });
+  }
+  return response;
+}
+
+async function searchOpenAlex(topic: string, limit: number): Promise<ResearchPaper[]> {
   const url = new URL("https://api.openalex.org/works");
   url.searchParams.set("search", topic);
   url.searchParams.set("per-page", String(limit));
   url.searchParams.set("sort", "relevance_score:desc");
   url.searchParams.set("filter", "has_abstract:true");
   url.searchParams.set("mailto", "studyos@lovable.app");
+  url.searchParams.set(
+    "select",
+    "id,display_name,publication_year,cited_by_count,type,doi,authorships,primary_location,best_oa_location,abstract_inverted_index",
+  );
 
-  const response = await fetch(url, { headers: { Accept: "application/json" } });
+  const response = await fetchWithRateLimitRetry(url);
   if (!response.ok) {
-    throw new Error(`Paper search failed (${response.status}). Please try again.`);
+    throw new Error(`OpenAlex search failed (${response.status})`);
   }
 
   const json = (await response.json()) as { results?: OpenAlexWork[] };
@@ -60,6 +108,58 @@ export async function searchPapers(topic: string, limit = 14): Promise<ResearchP
       abstract: inflateAbstract(work.abstract_inverted_index),
       type: work.type ?? null,
     }));
+}
+
+async function searchCrossref(topic: string, limit: number): Promise<ResearchPaper[]> {
+  const url = new URL("https://api.crossref.org/works");
+  url.searchParams.set("query", topic);
+  url.searchParams.set("rows", String(limit));
+  url.searchParams.set("select", "DOI,title,author,published,published-print,published-online,container-title,is-referenced-by-count,URL,abstract,type,link");
+  url.searchParams.set("mailto", "studyos@lovable.app");
+
+  const response = await fetchWithRateLimitRetry(url);
+  if (!response.ok) throw new Error(`Crossref search failed (${response.status})`);
+
+  const json = (await response.json()) as { message?: { items?: CrossrefWork[] } };
+  return (json.message?.items ?? [])
+    .filter((work) => work.DOI && work.title?.[0])
+    .map((work) => {
+      const dateParts =
+        work.published?.["date-parts"] ??
+        work.published_print?.["date-parts"] ??
+        work.published_online?.["date-parts"];
+      const pdf = work.link?.find((link) => link["content-type"] === "application/pdf")?.URL;
+      return {
+        id: `doi:${work.DOI}`,
+        title: work.title?.[0] ?? "Untitled",
+        authors: (work.author ?? [])
+          .map((author) => [author.given, author.family].filter(Boolean).join(" "))
+          .filter(Boolean)
+          .slice(0, 5),
+        year: dateParts?.[0]?.[0] ?? null,
+        venue: work["container-title"]?.[0] ?? null,
+        citations: work["is-referenced-by-count"] ?? 0,
+        openAccessUrl: pdf ?? work.URL ?? `https://doi.org/${work.DOI}`,
+        doi: `https://doi.org/${work.DOI}`,
+        abstract: cleanMarkup(work.abstract),
+        type: work.type ?? null,
+      };
+    });
+}
+
+export async function searchPapers(topic: string, limit = 14): Promise<ResearchPaper[]> {
+  try {
+    const papers = await searchOpenAlex(topic, limit);
+    if (papers.length) return papers;
+  } catch {
+    // OpenAlex occasionally throttles shared server addresses; use Crossref instead.
+  }
+
+  try {
+    return await searchCrossref(topic, limit);
+  } catch {
+    throw new Error("The academic indexes are temporarily busy. Please wait a moment and try again.");
+  }
 }
 
 const SCHEMA = {

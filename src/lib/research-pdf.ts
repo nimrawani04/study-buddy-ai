@@ -37,7 +37,7 @@ class Doc {
     this.doc.setTextColor(color[0]!, color[1]!, color[2]!);
   }
 
-  private ensure(space: number) {
+  ensure(space: number) {
     if (this.y + space <= PAGE.h - M.bottom) return;
     this.doc.addPage();
     this.page += 1;

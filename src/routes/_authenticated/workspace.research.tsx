@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ExternalLink, Loader2, Quote, Search } from "lucide-react";
 import { toast } from "sonner";
 
@@ -55,10 +55,12 @@ function ResearchPage() {
   const [topic, setTopic] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
+  const searchInFlight = useRef(false);
 
   async function run(value: string) {
     const query = value.trim();
-    if (query.length < 2 || loading) return;
+    if (query.length < 2 || searchInFlight.current) return;
+    searchInFlight.current = true;
     setLoading(true);
     setResult(null);
     try {
@@ -68,6 +70,7 @@ function ResearchPage() {
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Research failed. Try again.");
     } finally {
+      searchInFlight.current = false;
       setLoading(false);
     }
   }

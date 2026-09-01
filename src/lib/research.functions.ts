@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { Json } from "@/integrations/supabase/types";
 
 const inputSchema = z.object({ topic: z.string().min(2).max(200) });
 
@@ -155,7 +156,7 @@ export const shareReadingPath = createServerFn({ method: "POST" })
           papers: data.papers,
           order: data.order,
           searchTips: data.searchTips,
-        },
+        } as Json,
       })
       .select("id")
       .single();
