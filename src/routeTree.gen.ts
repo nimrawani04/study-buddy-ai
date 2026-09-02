@@ -16,6 +16,7 @@ import { Route as ShareShareIdRouteImport } from './routes/share.$shareId'
 import { Route as AuthenticatedWorkspaceIndexRouteImport } from './routes/_authenticated/workspace.index'
 import { Route as AuthenticatedWorkspaceLibraryRouteImport } from './routes/_authenticated/workspace.library'
 import { Route as AuthenticatedWorkspacePackRouteImport } from './routes/_authenticated/workspace.pack'
+import { Route as AuthenticatedWorkspacePlannerRouteImport } from './routes/_authenticated/workspace.planner'
 import { Route as AuthenticatedWorkspaceReadingListRouteImport } from './routes/_authenticated/workspace.reading-list'
 import { Route as AuthenticatedWorkspaceResearchRouteImport } from './routes/_authenticated/workspace.research'
 import { Route as AuthenticatedWorkspaceSetSetIdRouteImport } from './routes/_authenticated/workspace.set.$setId'
@@ -57,6 +58,12 @@ const AuthenticatedWorkspacePackRoute =
     path: '/workspace/pack',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedWorkspacePlannerRoute =
+  AuthenticatedWorkspacePlannerRouteImport.update({
+    id: '/workspace/planner',
+    path: '/workspace/planner',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedWorkspaceReadingListRoute =
   AuthenticatedWorkspaceReadingListRouteImport.update({
     id: '/workspace/reading-list',
@@ -82,6 +89,7 @@ export interface FileRoutesByFullPath {
   '/share/$shareId': typeof ShareShareIdRoute
   '/workspace/library': typeof AuthenticatedWorkspaceLibraryRoute
   '/workspace/pack': typeof AuthenticatedWorkspacePackRoute
+  '/workspace/planner': typeof AuthenticatedWorkspacePlannerRoute
   '/workspace/reading-list': typeof AuthenticatedWorkspaceReadingListRoute
   '/workspace/research': typeof AuthenticatedWorkspaceResearchRoute
   '/workspace/': typeof AuthenticatedWorkspaceIndexRoute
@@ -93,6 +101,7 @@ export interface FileRoutesByTo {
   '/share/$shareId': typeof ShareShareIdRoute
   '/workspace/library': typeof AuthenticatedWorkspaceLibraryRoute
   '/workspace/pack': typeof AuthenticatedWorkspacePackRoute
+  '/workspace/planner': typeof AuthenticatedWorkspacePlannerRoute
   '/workspace/reading-list': typeof AuthenticatedWorkspaceReadingListRoute
   '/workspace/research': typeof AuthenticatedWorkspaceResearchRoute
   '/workspace': typeof AuthenticatedWorkspaceIndexRoute
@@ -106,6 +115,7 @@ export interface FileRoutesById {
   '/share/$shareId': typeof ShareShareIdRoute
   '/_authenticated/workspace/library': typeof AuthenticatedWorkspaceLibraryRoute
   '/_authenticated/workspace/pack': typeof AuthenticatedWorkspacePackRoute
+  '/_authenticated/workspace/planner': typeof AuthenticatedWorkspacePlannerRoute
   '/_authenticated/workspace/reading-list': typeof AuthenticatedWorkspaceReadingListRoute
   '/_authenticated/workspace/research': typeof AuthenticatedWorkspaceResearchRoute
   '/_authenticated/workspace/': typeof AuthenticatedWorkspaceIndexRoute
@@ -119,6 +129,7 @@ export interface FileRouteTypes {
     | '/share/$shareId'
     | '/workspace/library'
     | '/workspace/pack'
+    | '/workspace/planner'
     | '/workspace/reading-list'
     | '/workspace/research'
     | '/workspace/'
@@ -130,6 +141,7 @@ export interface FileRouteTypes {
     | '/share/$shareId'
     | '/workspace/library'
     | '/workspace/pack'
+    | '/workspace/planner'
     | '/workspace/reading-list'
     | '/workspace/research'
     | '/workspace'
@@ -142,6 +154,7 @@ export interface FileRouteTypes {
     | '/share/$shareId'
     | '/_authenticated/workspace/library'
     | '/_authenticated/workspace/pack'
+    | '/_authenticated/workspace/planner'
     | '/_authenticated/workspace/reading-list'
     | '/_authenticated/workspace/research'
     | '/_authenticated/workspace/'
@@ -206,6 +219,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWorkspacePackRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/workspace/planner': {
+      id: '/_authenticated/workspace/planner'
+      path: '/workspace/planner'
+      fullPath: '/workspace/planner'
+      preLoaderRoute: typeof AuthenticatedWorkspacePlannerRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/workspace/reading-list': {
       id: '/_authenticated/workspace/reading-list'
       path: '/workspace/reading-list'
@@ -233,6 +253,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedWorkspaceLibraryRoute: typeof AuthenticatedWorkspaceLibraryRoute
   AuthenticatedWorkspacePackRoute: typeof AuthenticatedWorkspacePackRoute
+  AuthenticatedWorkspacePlannerRoute: typeof AuthenticatedWorkspacePlannerRoute
   AuthenticatedWorkspaceReadingListRoute: typeof AuthenticatedWorkspaceReadingListRoute
   AuthenticatedWorkspaceResearchRoute: typeof AuthenticatedWorkspaceResearchRoute
   AuthenticatedWorkspaceIndexRoute: typeof AuthenticatedWorkspaceIndexRoute
@@ -242,6 +263,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedWorkspaceLibraryRoute: AuthenticatedWorkspaceLibraryRoute,
   AuthenticatedWorkspacePackRoute: AuthenticatedWorkspacePackRoute,
+  AuthenticatedWorkspacePlannerRoute: AuthenticatedWorkspacePlannerRoute,
   AuthenticatedWorkspaceReadingListRoute:
     AuthenticatedWorkspaceReadingListRoute,
   AuthenticatedWorkspaceResearchRoute: AuthenticatedWorkspaceResearchRoute,
