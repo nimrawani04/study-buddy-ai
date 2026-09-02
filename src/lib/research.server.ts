@@ -14,20 +14,63 @@ type OpenAlexWork = {
   abstract_inverted_index?: Record<string, number[]> | null;
 };
 
-type CrossrefWork = {
-  DOI?: string;
-  title?: string[];
-  author?: { given?: string; family?: string }[];
-  published?: { "date-parts"?: number[][] };
-  published_print?: { "date-parts"?: number[][] };
-  published_online?: { "date-parts"?: number[][] };
-  "container-title"?: string[];
-  "is-referenced-by-count"?: number;
-  URL?: string;
-  abstract?: string;
-  type?: string;
-  link?: { URL?: string; "content-type"?: string }[];
+type SemanticScholarPaper = {
+  paperId?: string;
+  title?: string;
+  abstract?: string | null;
+  year?: number | null;
+  venue?: string | null;
+  citationCount?: number;
+  authors?: { name?: string }[];
+  externalIds?: { DOI?: string | null } | null;
+  openAccessPdf?: { url?: string | null } | null;
+  publicationTypes?: string[] | null;
+  journal?: { name?: string | null; volume?: string | null; pages?: string | null } | null;
+  publicationVenue?: { name?: string | null; publisher?: string | null } | null;
 };
+
+type CitationParts = {
+  authors: string[];
+  year: number | null;
+  title: string;
+  venue: string | null;
+  volume?: string | null;
+  issue?: string | null;
+  pages?: string | null;
+  doi?: string | null;
+};
+
+/** APA-flavoured full citation built from the index metadata (never invented). */
+function formatCitation(parts: CitationParts): string {
+  const authors =
+    parts.authors.length === 0
+      ? ""
+      : parts.authors.length > 6
+        ? `${parts.authors.slice(0, 6).join(", ")}, et al.`
+        : parts.authors.join(", ");
+
+  const segments: string[] = [];
+  if (authors) segments.push(authors);
+  segments.push(`(${parts.year ?? "n.d."})`);
+  segments.push(parts.title.replace(/\.\s*$/, "") + ".");
+
+  if (parts.venue) {
+    let venue = parts.venue;
+    if (parts.volume) venue += `, ${parts.volume}${parts.issue ? `(${parts.issue})` : ""}`;
+    if (parts.pages) venue += `, ${parts.pages}`;
+    segments.push(venue + ".");
+  }
+
+  if (parts.doi) {
+    const doi = parts.doi.startsWith("http")
+      ? parts.doi
+      : `https://doi.org/${parts.doi.replace(/^doi:/i, "")}`;
+    segments.push(doi);
+  }
+
+  return segments.join(" ").replace(/\s+/g, " ").trim();
+}
+
 
 function inflateAbstract(index: Record<string, number[]> | null | undefined): string | null {
   if (!index) return null;
