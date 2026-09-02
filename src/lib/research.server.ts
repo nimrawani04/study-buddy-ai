@@ -12,22 +12,66 @@ type OpenAlexWork = {
   primary_location?: { source?: { display_name?: string } | null } | null;
   best_oa_location?: { landing_page_url?: string | null; pdf_url?: string | null } | null;
   abstract_inverted_index?: Record<string, number[]> | null;
+  biblio?: { volume?: string | null; issue?: string | null; first_page?: string | null; last_page?: string | null } | null;
 };
 
-type CrossrefWork = {
-  DOI?: string;
-  title?: string[];
-  author?: { given?: string; family?: string }[];
-  published?: { "date-parts"?: number[][] };
-  published_print?: { "date-parts"?: number[][] };
-  published_online?: { "date-parts"?: number[][] };
-  "container-title"?: string[];
-  "is-referenced-by-count"?: number;
-  URL?: string;
-  abstract?: string;
-  type?: string;
-  link?: { URL?: string; "content-type"?: string }[];
+type SemanticScholarPaper = {
+  paperId?: string;
+  title?: string;
+  abstract?: string | null;
+  year?: number | null;
+  venue?: string | null;
+  citationCount?: number;
+  authors?: { name?: string }[];
+  externalIds?: { DOI?: string | null } | null;
+  openAccessPdf?: { url?: string | null } | null;
+  publicationTypes?: string[] | null;
+  journal?: { name?: string | null; volume?: string | null; pages?: string | null } | null;
+  publicationVenue?: { name?: string | null; publisher?: string | null } | null;
 };
+
+type CitationParts = {
+  authors: string[];
+  year: number | null;
+  title: string;
+  venue: string | null;
+  volume?: string | null;
+  issue?: string | null;
+  pages?: string | null;
+  doi?: string | null;
+};
+
+/** APA-flavoured full citation built from the index metadata (never invented). */
+function formatCitation(parts: CitationParts): string {
+  const authors =
+    parts.authors.length === 0
+      ? ""
+      : parts.authors.length > 6
+        ? `${parts.authors.slice(0, 6).join(", ")}, et al.`
+        : parts.authors.join(", ");
+
+  const segments: string[] = [];
+  if (authors) segments.push(authors);
+  segments.push(`(${parts.year ?? "n.d."})`);
+  segments.push(parts.title.replace(/\.\s*$/, "") + ".");
+
+  if (parts.venue) {
+    let venue = parts.venue;
+    if (parts.volume) venue += `, ${parts.volume}${parts.issue ? `(${parts.issue})` : ""}`;
+    if (parts.pages) venue += `, ${parts.pages}`;
+    segments.push(venue + ".");
+  }
+
+  if (parts.doi) {
+    const doi = parts.doi.startsWith("http")
+      ? parts.doi
+      : `https://doi.org/${parts.doi.replace(/^doi:/i, "")}`;
+    segments.push(doi);
+  }
+
+  return segments.join(" ").replace(/\s+/g, " ").trim();
+}
+
 
 function inflateAbstract(index: Record<string, number[]> | null | undefined): string | null {
   if (!index) return null;
@@ -77,7 +121,7 @@ async function searchOpenAlex(topic: string, limit: number): Promise<ResearchPap
   url.searchParams.set("mailto", "studyos@lovable.app");
   url.searchParams.set(
     "select",
-    "id,display_name,publication_year,cited_by_count,type,doi,authorships,primary_location,best_oa_location,abstract_inverted_index",
+    "id,display_name,publication_year,cited_by_count,type,doi,authorships,primary_location,best_oa_location,abstract_inverted_index,biblio",
   );
 
   const response = await fetchWithRateLimitRetry(url);
@@ -90,59 +134,98 @@ async function searchOpenAlex(topic: string, limit: number): Promise<ResearchPap
 
   return works
     .filter((work) => work.id && work.display_name)
-    .map((work) => ({
-      id: (work.id ?? "").replace("https://openalex.org/", ""),
-      title: work.display_name ?? "Untitled",
-      authors: (work.authorships ?? [])
+    .map((work) => {
+      const authors = (work.authorships ?? [])
         .map((a) => a.author?.display_name)
         .filter((name): name is string => Boolean(name))
-        .slice(0, 5),
-      year: work.publication_year ?? null,
-      venue: work.primary_location?.source?.display_name ?? null,
-      citations: work.cited_by_count ?? 0,
-      openAccessUrl:
-        work.best_oa_location?.pdf_url ??
-        work.best_oa_location?.landing_page_url ??
-        (work.doi ? work.doi : null),
-      doi: work.doi ?? null,
-      abstract: inflateAbstract(work.abstract_inverted_index),
-      type: work.type ?? null,
-    }));
+        .slice(0, 8);
+      const venue = work.primary_location?.source?.display_name ?? null;
+      const pages = [work.biblio?.first_page, work.biblio?.last_page].filter(Boolean).join("-");
+      return {
+        id: (work.id ?? "").replace("https://openalex.org/", ""),
+        title: work.display_name ?? "Untitled",
+        authors: authors.slice(0, 5),
+        year: work.publication_year ?? null,
+        venue,
+        citations: work.cited_by_count ?? 0,
+        openAccessUrl:
+          work.best_oa_location?.pdf_url ??
+          work.best_oa_location?.landing_page_url ??
+          (work.doi ? work.doi : null),
+        doi: work.doi ?? null,
+        abstract: inflateAbstract(work.abstract_inverted_index),
+        type: work.type ?? null,
+        citation: formatCitation({
+          authors,
+          year: work.publication_year ?? null,
+          title: work.display_name ?? "Untitled",
+          venue,
+          volume: work.biblio?.volume ?? null,
+          issue: work.biblio?.issue ?? null,
+          pages: pages || null,
+          doi: work.doi ?? null,
+        }),
+        source: "OpenAlex",
+      };
+    });
 }
 
-async function searchCrossref(topic: string, limit: number): Promise<ResearchPaper[]> {
-  const url = new URL("https://api.crossref.org/works");
+/** Semantic Scholar Academic Graph — full bibliographic records, not just abstracts. */
+async function searchSemanticScholar(topic: string, limit: number): Promise<ResearchPaper[]> {
+  const url = new URL("https://api.semanticscholar.org/graph/v1/paper/search");
   url.searchParams.set("query", topic);
-  url.searchParams.set("rows", String(limit));
-  url.searchParams.set("select", "DOI,title,author,published,published-print,published-online,container-title,is-referenced-by-count,URL,abstract,type,link");
-  url.searchParams.set("mailto", "studyos@lovable.app");
+  url.searchParams.set("limit", String(limit));
+  url.searchParams.set(
+    "fields",
+    "title,abstract,year,venue,publicationVenue,authors,citationCount,externalIds,openAccessPdf,publicationTypes,journal",
+  );
 
-  const response = await fetchWithRateLimitRetry(url);
-  if (!response.ok) throw new Error(`Crossref search failed (${response.status})`);
+  const apiKey = process.env["SEMANTIC_SCHOLAR_API_KEY"];
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (apiKey) headers["x-api-key"] = apiKey;
 
-  const json = (await response.json()) as { message?: { items?: CrossrefWork[] } };
-  return (json.message?.items ?? [])
-    .filter((work) => work.DOI && work.title?.[0])
-    .map((work) => {
-      const dateParts =
-        work.published?.["date-parts"] ??
-        work.published_print?.["date-parts"] ??
-        work.published_online?.["date-parts"];
-      const pdf = work.link?.find((link) => link["content-type"] === "application/pdf")?.URL;
+  let response = await fetch(url, { headers });
+  for (let attempt = 0; response.status === 429 && attempt < 2; attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, retryDelay(response, attempt)));
+    response = await fetch(url, { headers });
+  }
+  if (!response.ok) throw new Error(`Semantic Scholar search failed (${response.status})`);
+
+  const json = (await response.json()) as { data?: SemanticScholarPaper[] };
+  return (json.data ?? [])
+    .filter((paper) => paper.paperId && paper.title)
+    .map((paper) => {
+      const authors = (paper.authors ?? [])
+        .map((author) => author.name)
+        .filter((name): name is string => Boolean(name));
+      const venue =
+        paper.journal?.name ?? paper.publicationVenue?.name ?? (paper.venue || null) ?? null;
+      const doi = paper.externalIds?.DOI ? `https://doi.org/${paper.externalIds.DOI}` : null;
+      const link =
+        paper.openAccessPdf?.url ??
+        doi ??
+        `https://www.semanticscholar.org/paper/${paper.paperId}`;
       return {
-        id: `doi:${work.DOI}`,
-        title: work.title?.[0] ?? "Untitled",
-        authors: (work.author ?? [])
-          .map((author) => [author.given, author.family].filter(Boolean).join(" "))
-          .filter(Boolean)
-          .slice(0, 5),
-        year: dateParts?.[0]?.[0] ?? null,
-        venue: work["container-title"]?.[0] ?? null,
-        citations: work["is-referenced-by-count"] ?? 0,
-        openAccessUrl: pdf ?? work.URL ?? `https://doi.org/${work.DOI}`,
-        doi: `https://doi.org/${work.DOI}`,
-        abstract: cleanMarkup(work.abstract),
-        type: work.type ?? null,
+        id: `s2:${paper.paperId}`,
+        title: paper.title ?? "Untitled",
+        authors: authors.slice(0, 5),
+        year: paper.year ?? null,
+        venue,
+        citations: paper.citationCount ?? 0,
+        openAccessUrl: link,
+        doi,
+        abstract: cleanMarkup(paper.abstract ?? undefined),
+        type: paper.publicationTypes?.[0] ?? null,
+        citation: formatCitation({
+          authors,
+          year: paper.year ?? null,
+          title: paper.title ?? "Untitled",
+          venue,
+          volume: paper.journal?.volume ?? null,
+          pages: paper.journal?.pages ?? null,
+          doi,
+        }),
+        source: "Semantic Scholar",
       };
     });
 }
@@ -152,11 +235,13 @@ export async function searchPapers(topic: string, limit = 14): Promise<ResearchP
     const papers = await searchOpenAlex(topic, limit);
     if (papers.length) return papers;
   } catch {
-    // OpenAlex occasionally throttles shared server addresses; use Crossref instead.
+    // OpenAlex occasionally throttles shared server addresses; fall back to Semantic Scholar.
   }
 
   try {
-    return await searchCrossref(topic, limit);
+    const papers = await searchSemanticScholar(topic, limit);
+    if (papers.length) return papers;
+    return [];
   } catch {
     throw new Error("The academic indexes are temporarily busy. Please wait a moment and try again.");
   }

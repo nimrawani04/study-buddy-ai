@@ -133,6 +133,66 @@ export type Database = {
           },
         ]
       }
+      study_plan_tasks: {
+        Row: {
+          created_at: string
+          detail: string | null
+          done: boolean
+          due_date: string
+          id: string
+          kind: string
+          position: number
+          reading_list_item_id: string | null
+          set_id: string | null
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          detail?: string | null
+          done?: boolean
+          due_date: string
+          id?: string
+          kind?: string
+          position?: number
+          reading_list_item_id?: string | null
+          set_id?: string | null
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          detail?: string | null
+          done?: boolean
+          due_date?: string
+          id?: string
+          kind?: string
+          position?: number
+          reading_list_item_id?: string | null
+          set_id?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_plan_tasks_reading_list_item_id_fkey"
+            columns: ["reading_list_item_id"]
+            isOneToOne: false
+            referencedRelation: "reading_list_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "study_plan_tasks_set_id_fkey"
+            columns: ["set_id"]
+            isOneToOne: false
+            referencedRelation: "study_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       study_sets: {
         Row: {
           created_at: string
