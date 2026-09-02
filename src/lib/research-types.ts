@@ -9,6 +9,10 @@ export type ResearchPaper = {
   doi: string | null;
   abstract: string | null;
   type: string | null;
+  /** Formatted full citation (authors, year, title, venue, volume/pages, DOI). */
+  citation: string | null;
+  /** Which academic index the record came from. */
+  source: string;
 };
 
 export type ReadingStep = {
