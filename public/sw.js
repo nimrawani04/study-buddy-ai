@@ -1,6 +1,6 @@
 // StudyOS service worker — makes the installed app launch offline-tolerant.
 const CACHE = "studyos-shell-v1";
-const SHELL = ["/manifest.webmanifest", "/app-icon.png", "/favicon.ico"];
+const SHELL = ["/manifest.webmanifest", "/app-icon.png", "/favicon.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
