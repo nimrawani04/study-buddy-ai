@@ -1,6 +1,14 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { FlaskConical, LayoutDashboard, Library, LogOut, PackageOpen } from "lucide-react";
+import {
+  BookMarked,
+  CalendarClock,
+  FlaskConical,
+  LayoutDashboard,
+  Library,
+  LogOut,
+  PackageOpen,
+} from "lucide-react";
 import type { ReactNode } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -9,6 +17,16 @@ const nav = [
   { to: "/workspace", label: "Generate", icon: LayoutDashboard },
   { to: "/workspace/research", label: "Research", icon: FlaskConical },
   { to: "/workspace/pack", label: "Study Pack", icon: PackageOpen },
+  { to: "/workspace/planner", label: "Planner", icon: CalendarClock },
+  { to: "/workspace/reading-list", label: "Reading list", icon: BookMarked },
+  { to: "/workspace/library", label: "Library", icon: Library },
+] as const;
+
+/** Compact tab bar for the installed (standalone) app on phones. */
+const mobileNav = [
+  { to: "/workspace", label: "Generate", icon: LayoutDashboard },
+  { to: "/workspace/research", label: "Research", icon: FlaskConical },
+  { to: "/workspace/planner", label: "Planner", icon: CalendarClock },
   { to: "/workspace/library", label: "Library", icon: Library },
 ] as const;
 

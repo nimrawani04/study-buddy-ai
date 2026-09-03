@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Download, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import Markdown from "react-markdown";
@@ -9,6 +9,7 @@ import remarkGfm from "remark-gfm";
 
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { getStudySet } from "@/lib/study.functions";
+import { getStudyProgress, saveStudyProgress } from "@/lib/progress.functions";
 import { buildStudyPackPdf } from "@/lib/study-pdf";
 import {
   OUTPUT_META,
@@ -41,14 +42,21 @@ function MarkdownView({ content }: { content: MarkdownContent }) {
   );
 }
 
-function Flashcards({ content }: { content: FlashcardsContent }) {
-  const [flipped, setFlipped] = useState<Record<number, boolean>>({});
+function Flashcards({
+  content,
+  flipped,
+  onFlip,
+}: {
+  content: FlashcardsContent;
+  flipped: Record<number, boolean>;
+  onFlip: (index: number) => void;
+}) {
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       {content.cards.map((card, i) => (
         <button
           key={i}
-          onClick={() => setFlipped((prev) => ({ ...prev, [i]: !prev[i] }))}
+          onClick={() => onFlip(i)}
           className="min-h-36 rounded-xl border border-border bg-card p-5 text-left transition-colors hover:border-primary/60"
         >
           <span className="text-[11px] tracking-wide text-primary uppercase">{card.topic}</span>
@@ -62,8 +70,15 @@ function Flashcards({ content }: { content: FlashcardsContent }) {
   );
 }
 
-function Mcqs({ content }: { content: McqsContent }) {
-  const [picked, setPicked] = useState<Record<number, number>>({});
+function Mcqs({
+  content,
+  picked,
+  onPick,
+}: {
+  content: McqsContent;
+  picked: Record<number, number>;
+  onPick: (index: number, option: number) => void;
+}) {
   return (
     <ol className="space-y-5">
       {content.items.map((item, i) => (
@@ -79,7 +94,7 @@ function Mcqs({ content }: { content: McqsContent }) {
               return (
                 <button
                   key={oi}
-                  onClick={() => setPicked((prev) => ({ ...prev, [i]: oi }))}
+                  onClick={() => onPick(i, oi)}
                   className={
                     "rounded-lg border px-3.5 py-2 text-left text-sm transition-colors " +
                     (show && isAnswer
@@ -125,16 +140,31 @@ function QuestionList({ content }: { content: QuestionsContent }) {
   );
 }
 
-function renderOutput(kind: OutputKind, content: unknown) {
+type ProgressHandlers = {
+  flipped: Record<number, boolean>;
+  onFlip: (index: number) => void;
+  picked: Record<number, number>;
+  onPick: (index: number, option: number) => void;
+};
+
+function renderOutput(kind: OutputKind, content: unknown, handlers: ProgressHandlers) {
   switch (kind) {
     case "notes":
     case "summary":
     case "mock_paper":
       return <MarkdownView content={content as MarkdownContent} />;
     case "flashcards":
-      return <Flashcards content={content as FlashcardsContent} />;
+      return (
+        <Flashcards
+          content={content as FlashcardsContent}
+          flipped={handlers.flipped}
+          onFlip={handlers.onFlip}
+        />
+      );
     case "mcqs":
-      return <Mcqs content={content as McqsContent} />;
+      return (
+        <Mcqs content={content as McqsContent} picked={handlers.picked} onPick={handlers.onPick} />
+      );
     default:
       return <QuestionList content={content as QuestionsContent} />;
   }
@@ -152,6 +182,57 @@ function SetPage() {
   const [active, setActive] = useState<OutputKind | null>(null);
   const [exporting, setExporting] = useState(false);
   const current = active ?? (outputs[0]?.kind as OutputKind | undefined) ?? null;
+
+  // ---- Saved progress: restore on open, persist as the student works ----
+  const fetchProgress = useServerFn(getStudyProgress);
+  const persist = useServerFn(saveStudyProgress);
+  const [flipped, setFlipped] = useState<Record<number, boolean>>({});
+  const [picked, setPicked] = useState<Record<number, number>>({});
+  const [restored, setRestored] = useState(false);
+
+  const { data: progress } = useQuery({
+    queryKey: ["study-progress", setId],
+    queryFn: () => fetchProgress({ data: { setId } }),
+  });
+
+  useEffect(() => {
+    if (restored || progress === undefined) return;
+    if (progress) {
+      const flippedMap: Record<number, boolean> = {};
+      for (const index of progress.flipped ?? []) flippedMap[index] = true;
+      setFlipped(flippedMap);
+      const answers: Record<number, number> = {};
+      for (const [key, value] of Object.entries(progress.answers ?? {})) {
+        answers[Number(key)] = value;
+      }
+      setPicked(answers);
+      if (progress.last_kind) setActive(progress.last_kind as OutputKind);
+    }
+    setRestored(true);
+  }, [progress, restored]);
+
+  const saveRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => {
+    if (!restored || !current) return;
+    clearTimeout(saveRef.current);
+    saveRef.current = setTimeout(() => {
+      void persist({
+        data: {
+          setId,
+          lastKind: current,
+          flipped: Object.entries(flipped)
+            .filter(([, value]) => value)
+            .map(([key]) => Number(key)),
+          answers: Object.fromEntries(
+            Object.entries(picked).map(([key, value]) => [String(key), value]),
+          ),
+        },
+      }).catch(() => {
+        /* progress saving is best-effort */
+      });
+    }, 700);
+    return () => clearTimeout(saveRef.current);
+  }, [restored, current, flipped, picked, persist, setId]);
 
   if (isPending) {
     return (
@@ -256,7 +337,12 @@ function SetPage() {
 
       <div className="mt-7">
         {activeOutput ? (
-          renderOutput(activeOutput.kind as OutputKind, activeOutput.content)
+          renderOutput(activeOutput.kind as OutputKind, activeOutput.content, {
+            flipped,
+            onFlip: (index) => setFlipped((prev) => ({ ...prev, [index]: !prev[index] })),
+            picked,
+            onPick: (index, option) => setPicked((prev) => ({ ...prev, [index]: option })),
+          })
         ) : (
           <p className="text-sm text-muted-foreground">This set has no saved material.</p>
         )}

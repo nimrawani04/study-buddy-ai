@@ -193,6 +193,50 @@ export type Database = {
           },
         ]
       }
+      study_progress: {
+        Row: {
+          answers: Json
+          created_at: string
+          flipped: Json
+          id: string
+          last_kind: string | null
+          scroll_y: number
+          set_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          answers?: Json
+          created_at?: string
+          flipped?: Json
+          id?: string
+          last_kind?: string | null
+          scroll_y?: number
+          set_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          answers?: Json
+          created_at?: string
+          flipped?: Json
+          id?: string
+          last_kind?: string | null
+          scroll_y?: number
+          set_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_progress_set_id_fkey"
+            columns: ["set_id"]
+            isOneToOne: false
+            referencedRelation: "study_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       study_sets: {
         Row: {
           created_at: string

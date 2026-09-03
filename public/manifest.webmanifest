@@ -1,0 +1,24 @@
+{
+  "name": "StudyOS — AI study workspace",
+  "short_name": "StudyOS",
+  "description": "Generate exam-ready notes, flashcards, MCQs, question banks and research reading paths.",
+  "id": "/",
+  "start_url": "/workspace",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#12100e",
+  "theme_color": "#12100e",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "/app-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/app-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Generate material", "url": "/workspace" },
+    { "name": "Study pack", "url": "/workspace/pack" },
+    { "name": "Library", "url": "/workspace/library" },
+    { "name": "Planner", "url": "/workspace/planner" }
+  ]
+}

@@ -77,15 +77,37 @@ function AuthPage() {
   async function onGoogle() {
     setBusy(true);
     try {
+      // Remember the intended destination for the full-page redirect flow.
+      try {
+        window.sessionStorage.setItem("studyos:next", next);
+      } catch {
+        /* private mode — fall back to the default destination */
+      }
+
       const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
+        redirect_uri: `${window.location.origin}/auth/callback`,
+        extraParams: { prompt: "select_account" },
       });
+
       if (result.error) {
-        toast.error("Google sign-in failed. Please try again.");
+        toast.error(
+          result.error instanceof Error && result.error.message
+            ? result.error.message
+            : "Google sign-in failed. Please try again.",
+        );
         return;
       }
       if (result.redirected) return;
+
+      // Only navigate once Supabase actually holds a session.
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) {
+        toast.error("Google sign-in did not complete. Please try again.");
+        return;
+      }
       navigate({ to: next, replace: true });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Google sign-in failed.");
     } finally {
       setBusy(false);
     }
