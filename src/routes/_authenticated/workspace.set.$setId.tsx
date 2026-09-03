@@ -183,6 +183,57 @@ function SetPage() {
   const [exporting, setExporting] = useState(false);
   const current = active ?? (outputs[0]?.kind as OutputKind | undefined) ?? null;
 
+  // ---- Saved progress: restore on open, persist as the student works ----
+  const fetchProgress = useServerFn(getStudyProgress);
+  const persist = useServerFn(saveStudyProgress);
+  const [flipped, setFlipped] = useState<Record<number, boolean>>({});
+  const [picked, setPicked] = useState<Record<number, number>>({});
+  const [restored, setRestored] = useState(false);
+
+  const { data: progress } = useQuery({
+    queryKey: ["study-progress", setId],
+    queryFn: () => fetchProgress({ data: { setId } }),
+  });
+
+  useEffect(() => {
+    if (restored || progress === undefined) return;
+    if (progress) {
+      const flippedMap: Record<number, boolean> = {};
+      for (const index of progress.flipped ?? []) flippedMap[index] = true;
+      setFlipped(flippedMap);
+      const answers: Record<number, number> = {};
+      for (const [key, value] of Object.entries(progress.answers ?? {})) {
+        answers[Number(key)] = value;
+      }
+      setPicked(answers);
+      if (progress.last_kind) setActive(progress.last_kind as OutputKind);
+    }
+    setRestored(true);
+  }, [progress, restored]);
+
+  const saveRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => {
+    if (!restored || !current) return;
+    clearTimeout(saveRef.current);
+    saveRef.current = setTimeout(() => {
+      void persist({
+        data: {
+          setId,
+          lastKind: current,
+          flipped: Object.entries(flipped)
+            .filter(([, value]) => value)
+            .map(([key]) => Number(key)),
+          answers: Object.fromEntries(
+            Object.entries(picked).map(([key, value]) => [String(key), value]),
+          ),
+        },
+      }).catch(() => {
+        /* progress saving is best-effort */
+      });
+    }, 700);
+    return () => clearTimeout(saveRef.current);
+  }, [restored, current, flipped, picked, persist, setId]);
+
   if (isPending) {
     return (
       <WorkspaceShell>
