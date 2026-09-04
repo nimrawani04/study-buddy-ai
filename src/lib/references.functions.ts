@@ -50,7 +50,9 @@ function promptFor(file: ReferenceFileInput) {
     return (
       "Transcribe this lecture recording into clean plain text notes. Preserve every " +
       "definition, formula, example, diagram description and question mentioned by the " +
-      "speaker, in order. Do not summarise, do not add commentary, do not invent content.";
+      "speaker, in order. Do not summarise, do not add commentary, do not invent content."
+    );
+
   }
   return (
     "Transcribe this academic reference material into clean plain text. " +
