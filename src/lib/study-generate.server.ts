@@ -26,6 +26,20 @@ function provider() {
   });
 }
 
+const RESEARCH_DIRECTIVE = `RESEARCH-BASED MODE — go far deeper than a syllabus answer:
+- Treat every topic as a literature review: define the problem space, trace how the
+  understanding developed, and cover competing approaches with their trade-offs.
+- Ground claims in the established literature: name the seminal works, standards,
+  protocols, models and authors that are genuinely well known for this topic, with
+  years where you are certain. Never fabricate a title, author, DOI or number — if you
+  are unsure, describe the finding without attributing it.
+- Include mechanisms, formal definitions, derivations, quantitative results, evaluation
+  methods, limitations and open research gaps.
+- Prefer precise technical language; add a short "Further reading / key literature"
+  list at the end of each topic where the format allows it.
+- When the student supplied source material, build the depth on that material first and
+  clearly separate anything drawn from wider literature.`;
+
 function context(input: GenerateInput) {
   return [
     `Subject: ${input.subject}`,
@@ -33,10 +47,12 @@ function context(input: GenerateInput) {
     `Topics to cover:\n${input.topics.map((t, i) => `${i + 1}. ${t}`).join("\n")}`,
     input.examDate ? `Exam date (deadline): ${input.examDate}` : "",
     input.instructions ? `Extra instructions from the student: ${input.instructions}` : "",
+    input.level === "research" ? RESEARCH_DIRECTIVE : "",
   ]
     .filter(Boolean)
     .join("\n\n");
 }
+
 
 
 const PROMPTS: Record<OutputKind, string> = {
