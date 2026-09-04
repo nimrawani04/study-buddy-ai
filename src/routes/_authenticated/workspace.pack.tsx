@@ -37,6 +37,7 @@ const LEVEL_LABELS: Record<Level, string> = {
   undergraduate: "Undergraduate",
   university: "University",
   postgraduate: "Postgraduate",
+  research: "Research-based (in-depth)",
 };
 
 const PACK_OUTPUTS: OutputKind[] = [

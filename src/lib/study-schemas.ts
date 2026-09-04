@@ -55,7 +55,13 @@ export const OUTPUT_META: Record<
 };
 
 
-export const LEVELS = ["school", "undergraduate", "university", "postgraduate"] as const;
+export const LEVELS = [
+  "school",
+  "undergraduate",
+  "university",
+  "postgraduate",
+  "research",
+] as const;
 export type Level = (typeof LEVELS)[number];
 
 export const markdownSchema = z.object({ markdown: z.string() });
