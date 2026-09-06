@@ -166,6 +166,18 @@ export function renderReadingPathDoc(input: PathInput) {
     for (const tip of input.searchTips) d.text(`•  ${tip}`, { size: 10.5, indent: 8 });
   }
 
+  const cited = input.papers.filter((p) => p.citation);
+  if (cited.length) {
+    d.sectionTitle("References");
+    for (const paper of [...cited].sort((a, b) =>
+      (a.authors[0] ?? a.title).localeCompare(b.authors[0] ?? b.title),
+    )) {
+      d.text(paper.citation!, { size: 9.5, indent: 8, lead: 12 });
+      d.gap(3);
+    }
+  }
+
+
   d.footer(`${input.topic} — StudyOS`);
 
   const slug =
