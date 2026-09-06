@@ -1,11 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useRef, useState } from "react";
-import { ExternalLink, Loader2, Quote, Search } from "lucide-react";
+import {
+  Check,
+  Download,
+  ExternalLink,
+  Loader2,
+  Quote,
+  Search,
+  Share2,
+  Sparkles,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { WorkspaceShell } from "@/components/WorkspaceShell";
-import { researchTopic } from "@/lib/research.functions";
+import { PaperDetailsPanel } from "@/components/PaperDetailsPanel";
+import { buildReadingPathPdf } from "@/lib/research-pdf";
+import { researchTopic, shareReadingPath } from "@/lib/research.functions";
 import type { ReadingStep, ResearchPaper } from "@/lib/research-types";
 
 export const Route = createFileRoute("/_authenticated/workspace/research")({
@@ -52,9 +63,13 @@ const EXAMPLES = [
 
 function ResearchPage() {
   const search = useServerFn(researchTopic);
+  const createShare = useServerFn(shareReadingPath);
   const [topic, setTopic] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
+  const [selected, setSelected] = useState<ResearchPaper | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const [shareUrl, setShareUrl] = useState("");
   const searchInFlight = useRef(false);
 
   async function run(value: string) {
@@ -63,6 +78,8 @@ function ResearchPage() {
     searchInFlight.current = true;
     setLoading(true);
     setResult(null);
+    setShareUrl("");
+    setSelected(null);
     try {
       const data = (await search({ data: { topic: query } })) as Result;
       if (!data.papers.length) toast.error("No papers found — try different wording.");
@@ -72,6 +89,47 @@ function ResearchPage() {
     } finally {
       searchInFlight.current = false;
       setLoading(false);
+    }
+  }
+
+  function exportPdf() {
+    if (!result) return;
+    buildReadingPathPdf({
+      topic: result.topic,
+      overview: result.overview,
+      papers: result.papers,
+      order: result.order,
+      searchTips: result.searchTips,
+      shareUrl: shareUrl || undefined,
+    });
+  }
+
+  async function share() {
+    if (!result || sharing) return;
+    if (shareUrl) {
+      await navigator.clipboard.writeText(shareUrl).catch(() => {});
+      toast.success("Share link copied again");
+      return;
+    }
+    setSharing(true);
+    try {
+      const res = (await createShare({
+        data: {
+          topic: result.topic,
+          overview: result.overview,
+          papers: result.papers as unknown as Record<string, unknown>[],
+          order: result.order as unknown as Record<string, unknown>[],
+          searchTips: result.searchTips,
+        },
+      })) as { shareId: string };
+      const url = `${window.location.origin}/share/${res.shareId}`;
+      setShareUrl(url);
+      await navigator.clipboard.writeText(url).catch(() => {});
+      toast.success("Share link copied to your clipboard");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not create a share link");
+    } finally {
+      setSharing(false);
     }
   }
 
@@ -137,6 +195,36 @@ function ResearchPage() {
 
       {result && result.papers.length > 0 && (
         <div className="mt-10 space-y-10">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+            <p className="text-sm text-muted-foreground">
+              {result.papers.length} papers for <span className="text-foreground">{result.topic}</span>
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={exportPdf}
+                className="flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm transition-colors hover:bg-secondary"
+              >
+                <Download className="size-4" /> Export PDF
+              </button>
+              <button
+                onClick={() => void share()}
+                disabled={sharing}
+                className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-60"
+              >
+                {sharing ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : shareUrl ? (
+                  <Check className="size-4" />
+                ) : (
+                  <Share2 className="size-4" />
+                )}
+                {shareUrl ? "Link copied" : "Share link"}
+              </button>
+            </div>
+          </div>
+          {shareUrl && (
+            <p className="-mt-6 text-xs break-all text-muted-foreground">{shareUrl}</p>
+          )}
           {result.planError && (
             <p className="rounded-lg border border-border bg-secondary px-4 py-3 text-sm text-muted-foreground">
               {result.planError}
@@ -169,7 +257,7 @@ function ResearchPage() {
                             {index + 1}
                           </span>
                           <div className="min-w-0">
-                            <PaperHeader paper={paper} />
+                            <PaperHeader paper={paper} onDetails={() => setSelected(paper)} />
                             <p className="mt-3 text-sm">
                               <span className="text-muted-foreground">Why now: </span>
                               {step.why}
@@ -194,7 +282,7 @@ function ResearchPage() {
               <ul className="mt-4 space-y-3">
                 {extras.map((paper) => (
                   <li key={paper.id} className="panel p-5">
-                    <PaperHeader paper={paper} />
+                    <PaperHeader paper={paper} onDetails={() => setSelected(paper)} />
                   </li>
                 ))}
               </ul>
@@ -218,11 +306,19 @@ function ResearchPage() {
           )}
         </div>
       )}
+
+      {selected && (
+        <PaperDetailsPanel
+          paper={selected}
+          topic={result?.topic ?? topic}
+          onClose={() => setSelected(null)}
+        />
+      )}
     </WorkspaceShell>
   );
 }
 
-function PaperHeader({ paper }: { paper: ResearchPaper }) {
+function PaperHeader({ paper, onDetails }: { paper: ResearchPaper; onDetails: () => void }) {
   const link = paper.openAccessUrl ?? paper.doi;
   return (
     <>
@@ -256,6 +352,12 @@ function PaperHeader({ paper }: { paper: ResearchPaper }) {
           {paper.citation}
         </p>
       )}
+      <button
+        onClick={onDetails}
+        className="mt-3 flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs transition-colors hover:bg-secondary"
+      >
+        <Sparkles className="size-3.5" /> Details & save
+      </button>
     </>
 
   );
