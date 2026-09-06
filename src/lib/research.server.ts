@@ -235,17 +235,25 @@ export async function searchPapers(topic: string, limit = 14): Promise<ResearchP
     const papers = await searchOpenAlex(topic, limit);
     if (papers.length) return papers;
   } catch {
-    // OpenAlex occasionally throttles shared server addresses; fall back to Semantic Scholar.
+    // OpenAlex occasionally throttles shared server addresses; fall through.
+  }
+
+  // Crossref carries full bibliographic records, so citations stay complete.
+  try {
+    const papers = await searchCrossref(topic, limit);
+    if (papers.length) return papers;
+  } catch {
+    // fall through to Semantic Scholar
   }
 
   try {
     const papers = await searchSemanticScholar(topic, limit);
-    if (papers.length) return papers;
-    return [];
+    return papers;
   } catch {
     throw new Error("The academic indexes are temporarily busy. Please wait a moment and try again.");
   }
 }
+
 
 const SCHEMA = {
   name: "reading_plan",
@@ -341,4 +349,70 @@ export async function buildReadingPlan(
     order: (parsed.order ?? []).filter((step) => known.has(step.id)),
     searchTips: parsed.searchTips ?? [],
   };
+}
+
+type CrossrefItem = {
+  DOI?: string;
+  title?: string[];
+  abstract?: string;
+  issued?: { "date-parts"?: number[][] };
+  "container-title"?: string[];
+  volume?: string;
+  issue?: string;
+  page?: string;
+  type?: string;
+  "is-referenced-by-count"?: number;
+  author?: { given?: string; family?: string; name?: string }[];
+  URL?: string;
+};
+
+/** Crossref: full bibliographic records (volume/issue/pages/DOI) for proper citations. */
+export async function searchCrossref(topic: string, limit: number): Promise<ResearchPaper[]> {
+  const url = new URL("https://api.crossref.org/works");
+  url.searchParams.set("query.bibliographic", topic);
+  url.searchParams.set("rows", String(limit));
+  url.searchParams.set("select",
+    "DOI,title,abstract,issued,container-title,volume,issue,page,type,is-referenced-by-count,author,URL");
+  url.searchParams.set("sort", "is-referenced-by-count");
+  url.searchParams.set("order", "desc");
+  url.searchParams.set("mailto", "studyos@lovable.app");
+
+  const response = await fetchWithRateLimitRetry(url);
+  if (!response.ok) throw new Error(`Crossref search failed (${response.status})`);
+  const json = (await response.json()) as { message?: { items?: CrossrefItem[] } };
+
+  return (json.message?.items ?? [])
+    .filter((item) => (item.title?.[0] ?? "").trim().length > 0)
+    .map((item) => {
+      const authors = (item.author ?? [])
+        .map((a) => a.name ?? [a.given, a.family].filter(Boolean).join(" "))
+        .filter((name): name is string => Boolean(name && name.trim()));
+      const title = cleanMarkup(item.title?.[0]) ?? (item.title?.[0] ?? "").trim();
+      const year = item.issued?.["date-parts"]?.[0]?.[0] ?? null;
+      const venue = item["container-title"]?.[0] ?? null;
+      const doi = item.DOI ? `https://doi.org/${item.DOI}` : null;
+      return {
+        id: item.DOI ?? title.slice(0, 60),
+        title,
+        authors,
+        year,
+        venue,
+        citations: item["is-referenced-by-count"] ?? 0,
+        openAccessUrl: item.URL ?? doi,
+        doi,
+        abstract: cleanMarkup(item.abstract),
+        type: item.type ?? null,
+        citation: formatCitation({
+          authors,
+          title,
+          year,
+          venue,
+          volume: item.volume ?? null,
+          issue: item.issue ?? null,
+          pages: item.page ?? null,
+          doi,
+        }),
+        source: "Crossref",
+      } satisfies ResearchPaper;
+    });
 }

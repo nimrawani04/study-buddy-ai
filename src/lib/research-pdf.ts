@@ -108,10 +108,12 @@ function paperBlock(d: Doc, paper: ResearchPaper, index: number, step?: ReadingS
     `${paper.citations.toLocaleString()} citations`,
   ].filter(Boolean);
   d.text(meta.join("  ·  "), { size: 9, color: MUTED, indent: 12, lead: 12 });
+  if (paper.citation) d.text(paper.citation, { size: 9, indent: 12, lead: 12 });
   if (step) {
     d.text(`Why now: ${step.why}`, { size: 10, indent: 12 });
     d.text(`Take away: ${step.takeaway}`, { size: 10, indent: 12 });
   }
+
   const link = paper.openAccessUrl ?? paper.doi;
   if (link) d.text(link, { size: 8.5, color: ACCENT, indent: 12, lead: 12 });
 }
@@ -163,6 +165,18 @@ export function renderReadingPathDoc(input: PathInput) {
     d.sectionTitle("Keep searching");
     for (const tip of input.searchTips) d.text(`•  ${tip}`, { size: 10.5, indent: 8 });
   }
+
+  const cited = input.papers.filter((p) => p.citation);
+  if (cited.length) {
+    d.sectionTitle("References");
+    for (const paper of [...cited].sort((a, b) =>
+      (a.authors[0] ?? a.title).localeCompare(b.authors[0] ?? b.title),
+    )) {
+      d.text(paper.citation!, { size: 9.5, indent: 8, lead: 12 });
+      d.gap(3);
+    }
+  }
+
 
   d.footer(`${input.topic} — StudyOS`);
 

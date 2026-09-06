@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { ContinueStudying } from "@/components/ContinueStudying";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { deleteStudySet, listStudySets } from "@/lib/study.functions";
 import { OUTPUT_META, type OutputKind } from "@/lib/study-schemas";
@@ -42,6 +43,8 @@ function LibraryPage() {
     <WorkspaceShell>
       <h1 className="text-4xl">Library</h1>
       <p className="mt-2 text-muted-foreground">Every study set you have generated.</p>
+
+      <ContinueStudying />
 
       {isPending ? (
         <div className="mt-10 flex items-center gap-2 text-sm text-muted-foreground">
