@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as ShareShareIdRouteImport } from './routes/share.$shareId'
 import { Route as AuthenticatedWorkspaceIndexRouteImport } from './routes/_authenticated/workspace.index'
+import { Route as AuthenticatedWorkspaceDashboardRouteImport } from './routes/_authenticated/workspace.dashboard'
 import { Route as AuthenticatedWorkspaceLibraryRouteImport } from './routes/_authenticated/workspace.library'
 import { Route as AuthenticatedWorkspacePackRouteImport } from './routes/_authenticated/workspace.pack'
 import { Route as AuthenticatedWorkspacePlannerRouteImport } from './routes/_authenticated/workspace.planner'
@@ -50,6 +51,12 @@ const AuthenticatedWorkspaceIndexRoute =
   AuthenticatedWorkspaceIndexRouteImport.update({
     id: '/workspace/',
     path: '/workspace/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedWorkspaceDashboardRoute =
+  AuthenticatedWorkspaceDashboardRouteImport.update({
+    id: '/workspace/dashboard',
+    path: '/workspace/dashboard',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedWorkspaceLibraryRoute =
@@ -94,6 +101,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRouteWithChildren
   '/auth/callback': typeof AuthCallbackRoute
   '/share/$shareId': typeof ShareShareIdRoute
+  '/workspace/dashboard': typeof AuthenticatedWorkspaceDashboardRoute
   '/workspace/library': typeof AuthenticatedWorkspaceLibraryRoute
   '/workspace/pack': typeof AuthenticatedWorkspacePackRoute
   '/workspace/planner': typeof AuthenticatedWorkspacePlannerRoute
@@ -107,6 +115,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRouteWithChildren
   '/auth/callback': typeof AuthCallbackRoute
   '/share/$shareId': typeof ShareShareIdRoute
+  '/workspace/dashboard': typeof AuthenticatedWorkspaceDashboardRoute
   '/workspace/library': typeof AuthenticatedWorkspaceLibraryRoute
   '/workspace/pack': typeof AuthenticatedWorkspacePackRoute
   '/workspace/planner': typeof AuthenticatedWorkspacePlannerRoute
@@ -122,6 +131,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRouteWithChildren
   '/auth/callback': typeof AuthCallbackRoute
   '/share/$shareId': typeof ShareShareIdRoute
+  '/_authenticated/workspace/dashboard': typeof AuthenticatedWorkspaceDashboardRoute
   '/_authenticated/workspace/library': typeof AuthenticatedWorkspaceLibraryRoute
   '/_authenticated/workspace/pack': typeof AuthenticatedWorkspacePackRoute
   '/_authenticated/workspace/planner': typeof AuthenticatedWorkspacePlannerRoute
@@ -137,6 +147,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/auth/callback'
     | '/share/$shareId'
+    | '/workspace/dashboard'
     | '/workspace/library'
     | '/workspace/pack'
     | '/workspace/planner'
@@ -150,6 +161,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/auth/callback'
     | '/share/$shareId'
+    | '/workspace/dashboard'
     | '/workspace/library'
     | '/workspace/pack'
     | '/workspace/planner'
@@ -164,6 +176,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/auth/callback'
     | '/share/$shareId'
+    | '/_authenticated/workspace/dashboard'
     | '/_authenticated/workspace/library'
     | '/_authenticated/workspace/pack'
     | '/_authenticated/workspace/planner'
@@ -224,6 +237,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWorkspaceIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/workspace/dashboard': {
+      id: '/_authenticated/workspace/dashboard'
+      path: '/workspace/dashboard'
+      fullPath: '/workspace/dashboard'
+      preLoaderRoute: typeof AuthenticatedWorkspaceDashboardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/workspace/library': {
       id: '/_authenticated/workspace/library'
       path: '/workspace/library'
@@ -270,6 +290,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedWorkspaceDashboardRoute: typeof AuthenticatedWorkspaceDashboardRoute
   AuthenticatedWorkspaceLibraryRoute: typeof AuthenticatedWorkspaceLibraryRoute
   AuthenticatedWorkspacePackRoute: typeof AuthenticatedWorkspacePackRoute
   AuthenticatedWorkspacePlannerRoute: typeof AuthenticatedWorkspacePlannerRoute
@@ -280,6 +301,7 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedWorkspaceDashboardRoute: AuthenticatedWorkspaceDashboardRoute,
   AuthenticatedWorkspaceLibraryRoute: AuthenticatedWorkspaceLibraryRoute,
   AuthenticatedWorkspacePackRoute: AuthenticatedWorkspacePackRoute,
   AuthenticatedWorkspacePlannerRoute: AuthenticatedWorkspacePlannerRoute,
