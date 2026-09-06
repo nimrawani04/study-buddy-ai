@@ -108,10 +108,12 @@ function paperBlock(d: Doc, paper: ResearchPaper, index: number, step?: ReadingS
     `${paper.citations.toLocaleString()} citations`,
   ].filter(Boolean);
   d.text(meta.join("  ·  "), { size: 9, color: MUTED, indent: 12, lead: 12 });
+  if (paper.citation) d.text(paper.citation, { size: 9, indent: 12, lead: 12 });
   if (step) {
     d.text(`Why now: ${step.why}`, { size: 10, indent: 12 });
     d.text(`Take away: ${step.takeaway}`, { size: 10, indent: 12 });
   }
+
   const link = paper.openAccessUrl ?? paper.doi;
   if (link) d.text(link, { size: 8.5, color: ACCENT, indent: 12, lead: 12 });
 }
