@@ -235,17 +235,25 @@ export async function searchPapers(topic: string, limit = 14): Promise<ResearchP
     const papers = await searchOpenAlex(topic, limit);
     if (papers.length) return papers;
   } catch {
-    // OpenAlex occasionally throttles shared server addresses; fall back to Semantic Scholar.
+    // OpenAlex occasionally throttles shared server addresses; fall through.
+  }
+
+  // Crossref carries full bibliographic records, so citations stay complete.
+  try {
+    const papers = await searchCrossref(topic, limit);
+    if (papers.length) return papers;
+  } catch {
+    // fall through to Semantic Scholar
   }
 
   try {
     const papers = await searchSemanticScholar(topic, limit);
-    if (papers.length) return papers;
-    return [];
+    return papers;
   } catch {
     throw new Error("The academic indexes are temporarily busy. Please wait a moment and try again.");
   }
 }
+
 
 const SCHEMA = {
   name: "reading_plan",
