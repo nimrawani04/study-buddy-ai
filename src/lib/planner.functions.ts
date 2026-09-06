@@ -45,11 +45,12 @@ function buildDrafts(
     drafts.push({ kind: "topic", title: `Study notes — ${topic}`, detail: "Read the generated notes and summarise them in your own words." });
     if (outputs.includes("flashcards"))
       drafts.push({ kind: "recall", title: `Flashcard recall — ${topic}`, detail: "Run the deck twice; keep the cards you miss." });
-    if (outputs.includes("mcq"))
+    if (outputs.includes("mcqs") || outputs.includes("mcq"))
       drafts.push({ kind: "practice", title: `MCQ practice — ${topic}`, detail: "Aim for 80% before moving on." });
     if (outputs.includes("short_questions") || outputs.includes("long_questions"))
       drafts.push({ kind: "practice", title: `Write answers — ${topic}`, detail: "Answer from memory, then compare with the model answer." });
   }
+
 
   for (const paper of papers) {
     drafts.push({
