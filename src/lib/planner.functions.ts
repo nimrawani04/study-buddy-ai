@@ -111,23 +111,36 @@ export const generateStudyPlan = createServerFn({ method: "POST" })
     const today = new Date(`${isoDay(new Date())}T00:00:00Z`);
     const exam = set.exam_date ? new Date(`${set.exam_date}T00:00:00Z`) : null;
     const rawDays = exam ? Math.round((exam.getTime() - today.getTime()) / 86_400_000) : 7;
-    const byCapacity = Math.ceil(drafts.length / data.maxPerDay);
-    const days = Math.max(1, Math.min(rawDays > 0 ? rawDays : 1, Math.max(byCapacity, 1)));
-    const perDay = Math.ceil(drafts.length / days);
+    // Days we can actually study on (exam day excluded), never fewer than capacity allows.
+    const available = Math.max(1, rawDays > 0 ? rawDays : 1);
+    const minDays = Math.ceil(drafts.length / data.maxPerDay);
+    const days = Math.max(minDays, available);
+
+    // Final day is the recap day: keep the last recap draft there, spread the rest evenly.
+    const recap = days > 1 ? drafts.slice(-1) : [];
+    const body = days > 1 ? drafts.slice(0, -1) : drafts;
+    const studyDays = Math.max(1, days - recap.length);
+    const perDay = Math.ceil(body.length / studyDays);
 
     await supabase.from("study_plan_tasks").delete().eq("set_id", data.setId);
 
-    const rows = drafts.map((draft, index) => ({
+    const scheduled = [
+      ...body.map((draft, index) => ({ draft, dayOffset: Math.min(studyDays - 1, Math.floor(index / perDay)) })),
+      ...recap.map((draft) => ({ draft, dayOffset: days - 1 })),
+    ];
+
+    const rows = scheduled.map(({ draft, dayOffset }, index) => ({
       user_id: userId,
       set_id: data.setId,
       reading_list_item_id: draft.readingListItemId ?? null,
       kind: draft.kind,
       title: draft.title,
       detail: draft.detail,
-      due_date: isoDay(addDays(today, Math.floor(index / perDay))),
+      due_date: isoDay(addDays(today, dayOffset)),
       position: index,
       done: false,
     }));
+
 
     const { error } = await supabase.from("study_plan_tasks").insert(rows);
     if (error) throw new Error(error.message);
