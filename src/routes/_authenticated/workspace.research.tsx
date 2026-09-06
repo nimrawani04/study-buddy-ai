@@ -249,7 +249,14 @@ function PaperHeader({ paper }: { paper: ResearchPaper }) {
       <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
         <Quote className="size-3" />
         {paper.citations.toLocaleString()} citations
+        {paper.source ? ` · ${paper.source}` : ""}
       </p>
+      {paper.citation && (
+        <p className="mt-2 border-l border-border pl-3 text-xs leading-relaxed text-muted-foreground">
+          {paper.citation}
+        </p>
+      )}
     </>
+
   );
 }
