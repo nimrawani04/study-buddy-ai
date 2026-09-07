@@ -58,16 +58,23 @@ function DashboardPage() {
   const fetchSets = useServerFn(listStudySets);
   const fetchTasks = useServerFn(listPlanTasks);
   const fetchPapers = useServerFn(listReadingList);
+  const fetchCompletion = useServerFn(listSetCompletion);
+  const fetchJournal = useServerFn(listJournalEntries);
 
   const sets = useQuery({ queryKey: ["study-sets"], queryFn: () => fetchSets() });
   const tasks = useQuery({ queryKey: ["plan-tasks"], queryFn: () => fetchTasks() });
   const papers = useQuery({ queryKey: ["reading-list"], queryFn: () => fetchPapers() });
+  const completion = useQuery({ queryKey: ["set-completion"], queryFn: () => fetchCompletion() });
+  const journal = useQuery({ queryKey: ["journal"], queryFn: () => fetchJournal() });
 
   const loading = sets.isLoading || tasks.isLoading || papers.isLoading;
 
   const setRows = (sets.data ?? []) as unknown as SetRow[];
   const taskRows = tasks.data ?? [];
   const paperRows = (papers.data ?? []) as unknown as { id: string; read: boolean }[];
+  const completionRows = completion.data ?? [];
+  const journalRows = journal.data ?? [];
+
 
   const completePacks = setRows.filter((s) => s.is_pack && s.status === "complete");
   const completeSets = setRows.filter((s) => s.status === "complete");
