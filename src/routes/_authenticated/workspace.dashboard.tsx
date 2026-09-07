@@ -1,13 +1,23 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { BookMarked, CalendarClock, CheckCircle2, Loader2, PackageOpen } from "lucide-react";
+import {
+  BookMarked,
+  CalendarClock,
+  CheckCircle2,
+  Loader2,
+  NotebookPen,
+  PackageOpen,
+} from "lucide-react";
 
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ContinueStudying } from "@/components/ContinueStudying";
 import { listStudySets } from "@/lib/study.functions";
 import { listPlanTasks } from "@/lib/planner.functions";
 import { listReadingList } from "@/lib/research.functions";
+import { listSetCompletion } from "@/lib/progress.functions";
+import { listJournalEntries } from "@/lib/journal.functions";
+
 
 export const Route = createFileRoute("/_authenticated/workspace/dashboard")({
   head: () => ({
