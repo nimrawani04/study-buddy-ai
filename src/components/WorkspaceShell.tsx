@@ -4,9 +4,11 @@ import {
   BookMarked,
   CalendarClock,
   FlaskConical,
+  Gauge,
   LayoutDashboard,
   Library,
   LogOut,
+  NotebookPen,
   PackageOpen,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -15,9 +17,11 @@ import { supabase } from "@/integrations/supabase/client";
 
 const nav = [
   { to: "/workspace", label: "Generate", icon: LayoutDashboard },
+  { to: "/workspace/dashboard", label: "Dashboard", icon: Gauge },
   { to: "/workspace/research", label: "Research", icon: FlaskConical },
   { to: "/workspace/pack", label: "Study Pack", icon: PackageOpen },
   { to: "/workspace/planner", label: "Planner", icon: CalendarClock },
+  { to: "/workspace/journal", label: "Journal", icon: NotebookPen },
   { to: "/workspace/reading-list", label: "Reading list", icon: BookMarked },
   { to: "/workspace/library", label: "Library", icon: Library },
 ] as const;
@@ -25,10 +29,12 @@ const nav = [
 /** Compact tab bar for the installed (standalone) app on phones. */
 const mobileNav = [
   { to: "/workspace", label: "Generate", icon: LayoutDashboard },
-  { to: "/workspace/research", label: "Research", icon: FlaskConical },
+  { to: "/workspace/dashboard", label: "Dashboard", icon: Gauge },
+  { to: "/workspace/journal", label: "Journal", icon: NotebookPen },
   { to: "/workspace/planner", label: "Planner", icon: CalendarClock },
   { to: "/workspace/library", label: "Library", icon: Library },
 ] as const;
+
 
 
 
