@@ -14,6 +14,73 @@ export type Database = {
   }
   public: {
     Tables: {
+      journal_entries: {
+        Row: {
+          body: string
+          created_at: string
+          entry_date: string
+          id: string
+          minutes: number
+          mood: number | null
+          plan_task_id: string | null
+          reading_list_item_id: string | null
+          set_id: string | null
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          body?: string
+          created_at?: string
+          entry_date?: string
+          id?: string
+          minutes?: number
+          mood?: number | null
+          plan_task_id?: string | null
+          reading_list_item_id?: string | null
+          set_id?: string | null
+          title?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          entry_date?: string
+          id?: string
+          minutes?: number
+          mood?: number | null
+          plan_task_id?: string | null
+          reading_list_item_id?: string | null
+          set_id?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "journal_entries_plan_task_id_fkey"
+            columns: ["plan_task_id"]
+            isOneToOne: false
+            referencedRelation: "study_plan_tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "journal_entries_reading_list_item_id_fkey"
+            columns: ["reading_list_item_id"]
+            isOneToOne: false
+            referencedRelation: "reading_list_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "journal_entries_set_id_fkey"
+            columns: ["set_id"]
+            isOneToOne: false
+            referencedRelation: "study_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reading_list_items: {
         Row: {
           abstract: string | null

@@ -1,13 +1,23 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { BookMarked, CalendarClock, CheckCircle2, Loader2, PackageOpen } from "lucide-react";
+import {
+  BookMarked,
+  CalendarClock,
+  CheckCircle2,
+  Loader2,
+  NotebookPen,
+  PackageOpen,
+} from "lucide-react";
 
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ContinueStudying } from "@/components/ContinueStudying";
 import { listStudySets } from "@/lib/study.functions";
 import { listPlanTasks } from "@/lib/planner.functions";
 import { listReadingList } from "@/lib/research.functions";
+import { listSetCompletion } from "@/lib/progress.functions";
+import { listJournalEntries } from "@/lib/journal.functions";
+
 
 export const Route = createFileRoute("/_authenticated/workspace/dashboard")({
   head: () => ({
@@ -48,16 +58,23 @@ function DashboardPage() {
   const fetchSets = useServerFn(listStudySets);
   const fetchTasks = useServerFn(listPlanTasks);
   const fetchPapers = useServerFn(listReadingList);
+  const fetchCompletion = useServerFn(listSetCompletion);
+  const fetchJournal = useServerFn(listJournalEntries);
 
   const sets = useQuery({ queryKey: ["study-sets"], queryFn: () => fetchSets() });
   const tasks = useQuery({ queryKey: ["plan-tasks"], queryFn: () => fetchTasks() });
   const papers = useQuery({ queryKey: ["reading-list"], queryFn: () => fetchPapers() });
+  const completion = useQuery({ queryKey: ["set-completion"], queryFn: () => fetchCompletion() });
+  const journal = useQuery({ queryKey: ["journal"], queryFn: () => fetchJournal() });
 
   const loading = sets.isLoading || tasks.isLoading || papers.isLoading;
 
   const setRows = (sets.data ?? []) as unknown as SetRow[];
   const taskRows = tasks.data ?? [];
   const paperRows = (papers.data ?? []) as unknown as { id: string; read: boolean }[];
+  const completionRows = completion.data ?? [];
+  const journalRows = journal.data ?? [];
+
 
   const completePacks = setRows.filter((s) => s.is_pack && s.status === "complete");
   const completeSets = setRows.filter((s) => s.status === "complete");
@@ -191,9 +208,109 @@ function DashboardPage() {
             )}
           </section>
 
+          <section className="panel mt-8 p-6">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="text-2xl">Material studied</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  How much of each pack you have actually worked through — cards flipped, MCQs
+                  answered, papers read.
+                </p>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {papersRead}/{paperRows.length} papers read
+              </p>
+            </div>
+
+            {completionRows.length === 0 ? (
+              <p className="mt-5 text-sm text-muted-foreground">
+                Once you flip flashcards or answer MCQs inside a pack, your progress shows up here.
+              </p>
+            ) : (
+              <ul className="mt-5 space-y-4">
+                {completionRows.map((row) => (
+                  <li key={row.set_id}>
+                    <Link
+                      to="/workspace/set/$setId"
+                      params={{ setId: row.set_id }}
+                      className="block rounded-lg border border-border p-4 transition-colors hover:border-primary/60"
+                    >
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <span className="min-w-0 truncate text-sm font-semibold">
+                          {row.subject}
+                          {row.is_pack ? " · pack" : ""}
+                        </span>
+                        <span className="text-sm text-primary">{row.percent}%</span>
+                      </div>
+                      <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-secondary">
+                        <div
+                          className="h-full rounded-full bg-primary transition-[width] duration-500"
+                          style={{ width: `${row.percent}%` }}
+                        />
+                      </div>
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        {row.flashcards_total > 0 &&
+                          `${row.flashcards_done}/${row.flashcards_total} flashcards`}
+                        {row.flashcards_total > 0 && row.mcqs_total > 0 ? " · " : ""}
+                        {row.mcqs_total > 0 && `${row.mcqs_done}/${row.mcqs_total} MCQs`}
+                      </p>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="panel mt-8 p-6">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="flex items-center gap-2 text-2xl">
+                  <NotebookPen className="size-5" strokeWidth={1.75} /> Journal
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {journalRows.length
+                    ? `${journalRows.length} entries · ${journalDays} days written · ${Math.round(
+                        journalMinutes / 60,
+                      )} h logged`
+                    : "Write a line about each study day and it will show up here."}
+                </p>
+              </div>
+              <Link
+                to="/workspace/journal"
+                className="rounded-lg border border-border px-4 py-2 text-sm transition-colors hover:bg-secondary"
+              >
+                Open journal
+              </Link>
+            </div>
+
+            {journalRows.length > 0 && (
+              <ul className="mt-5 space-y-2">
+                {journalRows.slice(0, 5).map((entry) => (
+                  <li
+                    key={entry.id}
+                    className="flex items-center justify-between gap-4 rounded-lg border border-border px-4 py-2.5 text-sm"
+                  >
+                    <span className="min-w-0 truncate">
+                      {entry.title || entry.body.slice(0, 80) || "Untitled entry"}
+                    </span>
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      {new Date(`${entry.entry_date}T00:00:00Z`).toLocaleDateString(undefined, {
+                        day: "numeric",
+                        month: "short",
+                        timeZone: "UTC",
+                      })}
+                      {entry.minutes ? ` · ${entry.minutes} min` : ""}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
           <div className="mt-8">
             <ContinueStudying />
           </div>
+
 
           {completeSets.length > 0 && (
             <section className="mt-8">
