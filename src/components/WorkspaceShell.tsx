@@ -101,7 +101,27 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
             </button>
           </div>
         </header>
-        <main className="mx-auto max-w-5xl px-6 py-10">{children}</main>
+        <main className="mx-auto max-w-5xl px-6 py-10 pb-24 md:pb-10">{children}</main>
+
+        <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-card/95 backdrop-blur md:hidden">
+          {mobileNav.map(({ to, label, icon: Icon }) => {
+            const active = to === "/workspace" ? pathname === to : pathname.startsWith(to);
+            return (
+              <Link
+                key={to}
+                to={to}
+                className={
+                  "flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] transition-colors " +
+                  (active ? "text-primary" : "text-muted-foreground")
+                }
+              >
+                <Icon className="size-5" strokeWidth={1.75} />
+                {label}
+              </Link>
+            );
+          })}
+        </nav>
+
       </div>
     </div>
   );
